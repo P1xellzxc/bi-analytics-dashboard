@@ -60,7 +60,7 @@ export const R = {
 export const RACE = { year: 0, round: 1, circuit: 2, name: 3 } as const;
 
 // statusClass values
-export const STATUS_LABELS = ["Finished", "Mechanical DNF", "Incident DNF", "Disqualified", "Other"];
+export const STATUS_LABELS = ["Finished", "Mechanical DNF", "Incident DNF", "Disqualified", "Other", "Retired, cause not published"];
 
 export interface BattleSeries {
   i: number; // driver / constructor index
@@ -81,6 +81,7 @@ export interface Dataset {
   races: RaceRow[];
   results: ResultRow[];
   battles: SeasonBattle[];
+  last: { name: string; date: string; year: number }; // newest race in the data
 }
 
 export interface Filters {
@@ -92,6 +93,6 @@ export interface Filters {
   circuit: number | null;
   circuitCountry: string;
   driverNationality: string;
-  status: "all" | "finished" | "mechanical" | "incident" | "dsq";
+  status: "all" | "finished" | "mechanical" | "incident" | "unknown" | "dsq";
   gridBucket: "all" | "pole" | "front" | "top10" | "back" | "pit";
 }

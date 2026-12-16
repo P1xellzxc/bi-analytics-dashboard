@@ -65,7 +65,9 @@ const races = racesRaw.map((r) => [num(r.year), num(r.round), circuitIdx.get(r.c
 
 // ---- Status classification ----------------------------------------------
 // 0 finished/classified, 1 mechanical DNF, 2 incident (crash/collision/spin),
-// 3 disqualified/not allowed to start, 4 other (withdrew, injury, ...)
+// 3 disqualified/not allowed to start, 4 other (withdrew, injury, ...),
+// 5 retired with the cause not published (2025 onward: the Jolpica-F1 API
+//   reports only "Retired", so these are kept out of the mechanical/incident split)
 const INCIDENT = new Set(["Accident", "Collision", "Spun off", "Collision damage", "Fatal accident", "Damage", "Debris"]);
 const ADMIN = new Set(["Disqualified", "Excluded", "Did not qualify", "Did not prequalify", "107% Rule", "Underweight", "Safety belt"]);
 const OTHER = new Set([
@@ -76,7 +78,8 @@ const statusClass = new Map(
   statusRaw.map((s) => {
     const t = s.status;
     let cls;
-    if (t === "Finished" || t.startsWith("+") || t === "Not classified") cls = 0;
+    if (t === "Finished" || t.startsWith("+") || t === "Not classified" || t === "Lapped") cls = 0;
+    else if (t === "Retired (cause not published)") cls = 5;
     else if (INCIDENT.has(t)) cls = 2;
     else if (ADMIN.has(t)) cls = 3;
     else if (OTHER.has(t)) cls = 4;
@@ -238,7 +241,10 @@ const battles = [...dBattles.keys()]
     c: cBattles.get(y)?.series ?? [],
   }));
 
-const out = { drivers, constructors, circuits, races, results: rows, battles };
+// The newest race in the data, shown as "updated after …" in the header.
+const lastRace = racesRaw[racesRaw.length - 1];
+const last = { name: lastRace.name, date: lastRace.date, year: num(lastRace.year) };
+const out = { drivers, constructors, circuits, races, results: rows, battles, last };
 mkdirSync(join(root, "public/data"), { recursive: true });
 writeFileSync(join(root, "public/data/f1.json"), JSON.stringify(out));
 const mb = (JSON.stringify(out).length / 1e6).toFixed(2);

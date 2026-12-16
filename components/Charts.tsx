@@ -6,6 +6,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
   Legend,
   Line,
   LineChart,
@@ -25,38 +26,42 @@ function useAxisProps() {
   const c = useChartColors();
   return {
     stroke: c.axis,
-    fontSize: 11,
+    fontSize: 12,
+    fontFamily: "var(--font-mono)",
     tickLine: false,
-    axisLine: { stroke: c.grid },
+    axisLine: false,
   } as const;
 }
 
-export function PointsBySeasonChart({ data, entityName }: { data: SeasonPoint[]; entityName: string | null }) {
+function useLegend() {
+  const c = useChartColors();
+  return function legendLabel(v: string) {
+    return <span style={{ color: c.axis, fontSize: 13 }}>{v}</span>;
+  };
+}
+
+/** Entity view main chart: share of every point scored that season, so 1960 and 2024 sit on one scale. */
+export function PointShareChart({ data, entityName }: { data: { season: number; share: number | null; points: number }[]; entityName: string }) {
   const c = useChartColors();
   const axisProps = useAxisProps();
   return (
     <ChartCard
-      title="Points by Season"
-      sub={entityName ? `Championship points scored by ${entityName} each season` : "Total championship points awarded each season (all filtered entries)"}
-      info="Tracks scoring across seasons. With a driver or constructor selected this is their career arc — peaks are title campaigns, cliffs are car or team changes. Note that scoring systems changed over the years (10-6-4-3-2-1 became 25-18-15… in 2010), so compare shapes within an era, not raw points across eras."
+      title={`${entityName}: share of each season's points`}
+      sub="Percent of all championship points scored that season"
+      height="h-72 sm:h-80"
+      info="Points systems changed many times (10-6-4-3-2-1 until 2002, 25-18-15… since 2010), so raw totals can't compare eras. A share can: 20% of a season's points is a title-contending year in any decade. Peaks are title campaigns; cliffs are car or team changes."
     >
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={data} margin={{ top: 5, right: 5, bottom: 0, left: -15 }}>
-          <defs>
-            <linearGradient id="ptsFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={c.primary} stopOpacity={0.35} />
-              <stop offset="100%" stopColor={c.primary} stopOpacity={0} />
-            </linearGradient>
-          </defs>
+        <AreaChart data={data} margin={{ top: 5, right: 8, bottom: 0, left: -12 }}>
           <CartesianGrid stroke={c.grid} vertical={false} />
-          <XAxis dataKey="season" {...axisProps} minTickGap={30} />
-          <YAxis {...axisProps} domain={[0, "auto"]} />
+          <XAxis dataKey="season" {...axisProps} minTickGap={28} />
+          <YAxis {...axisProps} domain={[0, "auto"]} tickFormatter={fmtPctTick} />
           <Tooltip
             contentStyle={c.tooltip}
-            formatter={(v) => [Number(v).toLocaleString(), "Points"]}
+            formatter={(v, _n, item) => [`${fmt1(Number(v))}% (${Number(item.payload.points).toLocaleString()} pts)`, "Share of points"]}
             labelFormatter={(l) => `Season ${l}`}
           />
-          <Area type="monotone" dataKey="points" stroke={c.primary} strokeWidth={2} fill="url(#ptsFill)" />
+          <Area type="monotone" dataKey="share" stroke={c.accent} strokeWidth={2} fill={c.accent} fillOpacity={0.12} connectNulls />
         </AreaChart>
       </ResponsiveContainer>
     </ChartCard>
@@ -66,29 +71,29 @@ export function PointsBySeasonChart({ data, entityName }: { data: SeasonPoint[];
 export function ReliabilityChart({ data }: { data: SeasonPoint[] }) {
   const c = useChartColors();
   const axisProps = useAxisProps();
+  const legend = useLegend();
+  const names: Record<string, string> = { mechPct: "Mechanical", incidentPct: "Incident", unknownPct: "Cause not published" };
+  const hasUnknown = data.some((d) => (d.unknownPct ?? 0) > 0);
   return (
     <ChartCard
-      title="Reliability & Attrition"
-      sub="Share of entries not finishing, by season — mechanical failures vs on-track incidents"
-      info="The engineering KPI. Mechanical DNFs falling from ~30% in the 20th century to under 5% today shows how bulletproof modern cars are. A team or era with a high mechanical line is losing points to fragility; a high incident line points to crash-prone drivers or chaotic seasons."
+      title="Retirements by season"
+      sub="Share of entries that did not finish, by cause"
+      info="The engineering story. Mechanical retirements fall from around 30% in the 1950s to single digits today. From 2025 the public data stops giving a cause, so those retirements get their own dashed line instead of being guessed into either group."
     >
       <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={data} margin={{ top: 5, right: 5, bottom: 0, left: -20 }}>
+        <LineChart data={data} margin={{ top: 5, right: 8, bottom: 0, left: -16 }}>
           <CartesianGrid stroke={c.grid} vertical={false} />
-          <XAxis dataKey="season" {...axisProps} minTickGap={30} />
+          <XAxis dataKey="season" {...axisProps} minTickGap={28} />
           <YAxis {...axisProps} domain={[0, "auto"]} tickFormatter={fmtPctTick} />
           <Tooltip
             contentStyle={c.tooltip}
-            formatter={(v, name) => [`${fmt1(Number(v))}%`, name === "mechPct" ? "Mechanical DNF" : "Incident DNF"]}
+            formatter={(v, name) => [`${fmt1(Number(v))}%`, names[String(name)] ?? name]}
             labelFormatter={(l) => `Season ${l}`}
           />
-          <Legend
-            formatter={(v) => (
-              <span style={{ color: c.axis, fontSize: 12 }}>{v === "mechPct" ? "Mechanical DNF %" : "Incident DNF %"}</span>
-            )}
-          />
-          <Line type="monotone" dataKey="mechPct" stroke={c.tertiary} strokeWidth={2} dot={false} connectNulls />
-          <Line type="monotone" dataKey="incidentPct" stroke={c.secondary} strokeWidth={2} dot={false} connectNulls />
+          <Legend formatter={(v) => legend(names[v] ?? v)} />
+          <Line type="monotone" dataKey="mechPct" stroke={c.accent} strokeWidth={2} dot={false} connectNulls />
+          <Line type="monotone" dataKey="incidentPct" stroke={c.neutral} strokeWidth={1.6} dot={false} connectNulls />
+          {hasUnknown && <Line type="monotone" dataKey="unknownPct" stroke={c.soft} strokeWidth={1.6} strokeDasharray="4 4" dot={{ r: 2 }} connectNulls={false} />}
         </LineChart>
       </ResponsiveContainer>
     </ChartCard>
@@ -100,25 +105,25 @@ export function GridToFinishChart({ data }: { data: { grid: number; avgFinish: n
   const axisProps = useAxisProps();
   return (
     <ChartCard
-      title="Grid Slot vs Average Finish"
-      sub="Average classified finishing position from each starting position"
-      info="Shows how much qualifying matters. The gap between a bar's height and its grid number is the average ground gained or lost in the race: bars below the diagonal mean drivers starting there typically move forward. With a driver selected, bars well below their grid slot are the signature of a strong racer."
+      title="Where each grid slot finishes"
+      sub="Average classified finish by starting position"
+      info="How much qualifying decides the race. A bar shorter than its grid number means drivers starting there usually move forward. With a driver selected, bars well under their grid slot are the mark of a strong racer."
     >
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={data.filter((d) => d.entries > 0)} margin={{ top: 5, right: 5, bottom: 0, left: -25 }}>
+        <BarChart data={data.filter((d) => d.entries > 0)} margin={{ top: 5, right: 8, bottom: 0, left: -22 }}>
           <CartesianGrid stroke={c.grid} vertical={false} />
           <XAxis dataKey="grid" {...axisProps} />
           <YAxis {...axisProps} domain={[0, "auto"]} />
           <Tooltip
             contentStyle={c.tooltip}
             cursor={{ fill: c.cursorFill }}
-            formatter={(v, name, item) => [
-              `Avg finish P${fmt1(Number(v))} (${item.payload.entries.toLocaleString()} starts)`,
+            formatter={(v, _n, item) => [
+              `Average finish P${fmt1(Number(v))} (${item.payload.entries.toLocaleString()} starts)`,
               `From grid P${item.payload.grid}`,
             ]}
             labelFormatter={() => ""}
           />
-          <Bar dataKey="avgFinish" fill={c.secondary} radius={[4, 4, 0, 0]} />
+          <Bar dataKey="avgFinish" fill={c.neutral} radius={[3, 3, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>
     </ChartCard>
@@ -131,40 +136,38 @@ export function PitStopChart({ data }: { data: SeasonPoint[] }) {
   const withPits = data.filter((d) => d.avgPitS !== null);
   return (
     <ChartCard
-      title="Pit Stop Performance"
-      sub="Average pit-lane time per stop by season, entry to exit (data available from 2011)"
-      info="The pit crew and strategy KPI. This is full pit-lane time — the speed-limited drive-through plus the 2–3s stationary stop — so circuit layouts and pit-lane speed limits move it as much as crew speed. A team trending above the field average is leaking race time on every stop. Red-flag stops over 60s are excluded."
+      title="Pit-lane time per stop"
+      sub="Average entry-to-exit time by season, 2011 onward"
+      info="This is the whole pit-lane drive, not just the 2–3 s stationary stop, so circuit layouts and pit speed limits move it as much as crew speed. Stops over 60 s (red flags, repairs) are left out."
     >
       <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={withPits} margin={{ top: 5, right: 5, bottom: 0, left: -20 }}>
+        <LineChart data={withPits} margin={{ top: 5, right: 8, bottom: 0, left: -16 }}>
           <CartesianGrid stroke={c.grid} vertical={false} />
           <XAxis dataKey="season" {...axisProps} minTickGap={20} />
           <YAxis {...axisProps} domain={[0, "auto"]} tickFormatter={(v) => `${v}s`} />
-          <Tooltip
-            contentStyle={c.tooltip}
-            formatter={(v) => [`${fmt1(Number(v))} s`, "Avg pit-lane time"]}
-            labelFormatter={(l) => `Season ${l}`}
-          />
-          <Line type="monotone" dataKey="avgPitS" stroke={c.primary} strokeWidth={2} dot={false} connectNulls />
+          <Tooltip contentStyle={c.tooltip} formatter={(v) => [`${fmt1(Number(v))} s`, "Pit-lane time"]} labelFormatter={(l) => `Season ${l}`} />
+          <Line type="monotone" dataKey="avgPitS" stroke={c.accent} strokeWidth={2} dot={false} connectNulls />
         </LineChart>
       </ResponsiveContainer>
     </ChartCard>
   );
 }
 
+/** League view main chart: who won each season, as a share of that season's Grands Prix. */
 export function EraDominanceChart({ data }: { data: { seasons: Record<string, number | string>[]; names: string[] } }) {
   const c = useChartColors();
   const axisProps = useAxisProps();
+  const legend = useLegend();
   return (
     <ChartCard
-      title="Era Dominance"
-      sub="Share of Grand Prix wins by constructor, each season"
-      info="Who owned each era, in one picture. A single color swallowing the chart is a dominance period — Ferrari 2000–2004, Mercedes 2014–2020, Red Bull 2022–23. Many thin bands mean an open, competitive era. Constructors outside the filtered top six are grouped as Other."
+      title="Who won each era"
+      sub="Share of Grand Prix wins by constructor, every season"
+      height="h-80 sm:h-96"
+      info="One colour swallowing the chart is a dominance period: Ferrari 2000–2004, Mercedes 2014–2020, Red Bull 2022–2023. Many thin bands mean an open era. Constructors outside the top six for the filters are grouped as Other."
     >
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={data.seasons} margin={{ top: 5, right: 5, bottom: 0, left: -20 }} stackOffset="expand">
-          <CartesianGrid stroke={c.grid} vertical={false} />
-          <XAxis dataKey="season" {...axisProps} minTickGap={30} />
+        <AreaChart data={data.seasons} margin={{ top: 5, right: 8, bottom: 0, left: -16 }} stackOffset="expand">
+          <XAxis dataKey="season" {...axisProps} minTickGap={28} />
           <YAxis {...axisProps} tickFormatter={(v) => `${Math.round(Number(v) * 100)}%`} />
           <Tooltip
             contentStyle={c.tooltip}
@@ -172,17 +175,9 @@ export function EraDominanceChart({ data }: { data: { seasons: Record<string, nu
             labelFormatter={(l) => `Season ${l}`}
             itemSorter={(item) => -Number(item.value ?? 0)}
           />
-          <Legend formatter={(v) => <span style={{ color: c.axis, fontSize: 11 }}>{v}</span>} />
+          <Legend formatter={(v) => legend(String(v))} />
           {data.names.map((name, k) => (
-            <Area
-              key={name}
-              type="monotone"
-              dataKey={name}
-              stackId="wins"
-              stroke="none"
-              fill={c.series[k % c.series.length]}
-              fillOpacity={0.85}
-            />
+            <Area key={name} type="step" dataKey={name} stackId="wins" stroke="none" fill={c.series[k % c.series.length]} fillOpacity={0.92} />
           ))}
         </AreaChart>
       </ResponsiveContainer>
@@ -195,21 +190,21 @@ export function FinishDistributionChart({ data }: { data: { label: string; entri
   const axisProps = useAxisProps();
   return (
     <ChartCard
-      title="Finishing Position Distribution"
-      sub="Where the filtered entries ended up"
-      info="A quick shape of competitiveness. For a top driver the P1 and P2–P3 bars dominate; for a midfield team most results pile into P7–P10. A tall DNF bar relative to the rest is a reliability or crash problem worth investigating with the status filter."
+      title="Where the entries finished"
+      sub="Count of results by finishing position"
+      info="The shape of a career or an era. For a top driver the P1 bar (in orange) and P2–P3 dominate; a midfield team piles into P7–P10. A tall DNF bar is a reliability or crash problem: check it with the Result filter."
     >
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={data} margin={{ top: 5, right: 5, bottom: 0, left: -10 }}>
+        <BarChart data={data} margin={{ top: 5, right: 8, bottom: 0, left: -8 }}>
           <CartesianGrid stroke={c.grid} vertical={false} />
           <XAxis dataKey="label" {...axisProps} />
           <YAxis {...axisProps} />
-          <Tooltip
-            contentStyle={c.tooltip}
-            cursor={{ fill: c.cursorFill }}
-            formatter={(v) => [Number(v).toLocaleString(), "Entries"]}
-          />
-          <Bar dataKey="entries" fill={c.tertiary} radius={[4, 4, 0, 0]} />
+          <Tooltip contentStyle={c.tooltip} cursor={{ fill: c.cursorFill }} formatter={(v) => [Number(v).toLocaleString(), "Entries"]} />
+          <Bar dataKey="entries" radius={[3, 3, 0, 0]}>
+            {data.map((d) => (
+              <Cell key={d.label} fill={d.label === "P1" ? c.accent : c.neutral} />
+            ))}
+          </Bar>
         </BarChart>
       </ResponsiveContainer>
     </ChartCard>

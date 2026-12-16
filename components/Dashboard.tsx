@@ -8,18 +8,19 @@ import {
   eraDominance,
   finishDistribution,
   gridToFinish,
+  pointShare,
   seasonTrends,
   standings,
 } from "@/lib/analytics";
 import { Dataset, Filters, RACE } from "@/lib/types";
 import { FilterBar } from "./FilterBar";
-import { KpiCard, fmtNum, fmtPct } from "./KpiCard";
+import { Kpi, KpiStrip, fmtNum, fmtPct } from "./KpiCard";
 import {
   EraDominanceChart,
   FinishDistributionChart,
   GridToFinishChart,
   PitStopChart,
-  PointsBySeasonChart,
+  PointShareChart,
   ReliabilityChart,
 } from "./Charts";
 import { StandingsTable } from "./StandingsTable";
@@ -31,6 +32,8 @@ export function Dashboard() {
   const [data, setData] = useState<Dataset | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [filters, setFilters] = useState<Filters | null>(null);
+
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     fetch("/data/f1.json")
@@ -55,7 +58,7 @@ export function Dashboard() {
         });
       })
       .catch((e) => setError(String(e)));
-  }, []);
+  }, [attempt]);
 
   const seasons = useMemo(() => {
     if (!data) return [];
@@ -71,14 +74,29 @@ export function Dashboard() {
   const constructorStandings = useMemo(() => (data ? standings(filtered, data, "constructor") : []), [filtered, data]);
   const dominance = useMemo(() => (data ? eraDominance(filtered, data) : { seasons: [], names: [] }), [filtered, data]);
   const topComebacks = useMemo(() => (data ? comebacks(filtered, data) : []), [filtered, data]);
+  const share = useMemo(() => (data && filters ? pointShare(filtered, data, filters.session) : []), [filtered, data, filters]);
 
   if (error) {
-    return <div className="flex-1 flex items-center justify-center text-sm text-neg">Failed to load data: {error}</div>;
+    return (
+      <div className="flex-1 flex flex-col items-center justify-center gap-4 p-6 text-center">
+        <p className="text-sm text-ink-2">The race data didn&apos;t load ({error}).</p>
+        <button
+          type="button"
+          onClick={() => {
+            setError(null);
+            setAttempt((n) => n + 1);
+          }}
+          className="h-11 px-5 rounded-full bg-raised text-sm text-ink cursor-pointer"
+        >
+          Try again
+        </button>
+      </div>
+    );
   }
   if (!data || !filters) {
     return (
-      <div className="flex-1 flex items-center justify-center text-sm text-ink-muted animate-pulse">
-        Loading race data…
+      <div className="flex-1 flex items-center justify-center text-sm text-ink-muted" role="status">
+        Loading 75 seasons of race data…
       </div>
     );
   }
@@ -90,30 +108,52 @@ export function Dashboard() {
         ? data.constructors[filters.team].name
         : null;
   const entityMode = entityName !== null;
+  const updated = new Date(`${data.last.date}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+  const gap = kpis.avgTeammateGapMs;
+  const kpiItems: Kpi[] = entityMode
+    ? [
+        { label: "Wins", value: kpis.wins.toLocaleString(), sub: `${fmtPct(kpis.winPct)} of races entered`, accent: true },
+        { label: "Podiums", value: kpis.podiums.toLocaleString(), sub: `${fmtPct(kpis.podiumPct)} · ${kpis.poles} poles` },
+        { label: "Points per race", value: fmtNum(kpis.pointsPerEntry, 2), sub: `${fmtNum(kpis.pointsPerEntryExclMech, 2)} without mechanical retirements` },
+        { label: "Qualifying gap to teammate", value: gap === null ? "—" : `${gap <= 0 ? "" : "+"}${(gap / 1000).toFixed(3)}s`, sub: "Average, 1994 onward; minus is faster" },
+        { label: "Places gained per race", value: kpis.posGained === null ? "—" : (kpis.posGained > 0 ? "+" : "") + kpis.posGained.toFixed(2), sub: `Grid ${fmtNum(kpis.avgGrid)} to finish ${fmtNum(kpis.avgFinish)}` },
+        { label: "Retirements", value: fmtPct(kpis.dnfPct), sub: `Mechanical ${fmtPct(kpis.mechPct)} · incident ${fmtPct(kpis.incidentPct)}` },
+      ]
+    : [
+        { label: "Races", value: kpis.races.toLocaleString(), sub: `${kpis.entries.toLocaleString()} entries` },
+        { label: "Different winners", value: kpis.uniqueWinners.toLocaleString(), sub: "Fewer means one team ruled", accent: true },
+        { label: "Retirements", value: fmtPct(kpis.dnfPct), sub: `Mechanical ${fmtPct(kpis.mechPct)} · incident ${fmtPct(kpis.incidentPct)}` },
+        { label: "Wins from pole", value: fmtPct(kpis.poleWinConversion), sub: "Share of races won from P1" },
+        { label: "Pit-lane time", value: kpis.avgPitMs === null ? "—" : `${(kpis.avgPitMs / 1000).toFixed(2)}s`, sub: "Per stop, 2011 onward" },
+        { label: "Finishers per race", value: fmtNum(kpis.avgFinishersPerRace), sub: "Cars classified" },
+      ];
 
   return (
-    <div className="w-full px-3 sm:px-4 xl:px-6 2xl:px-8 py-4 sm:py-6 flex flex-col gap-3 sm:gap-4">
-      <header className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="text-xl font-semibold text-ink">F1 Analytics</h1>
-          <p className="text-sm text-ink-muted">
-            Results, qualifying, reliability &amp; pit stops · {seasons[0]}–{seasons[seasons.length - 1]} ·{" "}
-            {data.races.length.toLocaleString()} races
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          {entityName && (
-            <span className="text-sm text-accent font-medium">
-              {entityName}
-              {filters.driver !== null && ` · ${data.drivers[filters.driver].nationality}`}
-              {filters.driver === null && filters.team !== null && ` · ${data.constructors[filters.team].nationality}`}
-            </span>
-          )}
+    <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 xl:px-8 pt-6 sm:pt-10 pb-8 flex flex-col gap-4 sm:gap-5">
+      <header className="pb-2">
+        <div className="flex items-center justify-between gap-4">
+          <a href="https://gerymefernando.com/work" className="inline-flex items-center gap-2 min-h-11 text-sm text-ink-2 hover:text-ink">
+            <svg viewBox="0 0 48 48" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+              <path d="M24 3.5 A20.5 20.5 0 1 1 8.6 10.4" />
+              <path d="M24 11.5 A12.5 12.5 0 1 0 33.4 32.2" />
+              <circle cx="24" cy="24" r="2.2" fill="var(--accent)" stroke="none" />
+            </svg>
+            Geryme Fernando
+          </a>
           <ThemeToggle />
         </div>
+        <h1 className="font-display font-normal [font-variation-settings:'opsz'_11] text-[2.75rem] sm:text-6xl leading-[1.02] tracking-[-0.02em] text-ink mt-4">
+          <span className="font-mono text-[0.78em] tracking-[-0.04em] mr-[0.08em]">F1</span> Analytics
+        </h1>
+        <p className="text-base text-ink-2 mt-3 max-w-[52ch] text-pretty">
+          Every World Championship race from {seasons[0]} to {seasons[seasons.length - 1]}:{" "}
+          <span className="figure text-ink">{data.races.length.toLocaleString()}</span> Grands Prix, updated after the{" "}
+          {data.last.year} {data.last.name.replace(" Grand Prix", " GP")} ({updated}).
+        </p>
       </header>
 
-      <div className="md:sticky md:top-0 md:z-30 md:-mx-3 md:px-3 xl:-mx-6 xl:px-6 2xl:-mx-8 2xl:px-8 md:py-2 md:-my-2 md:bg-base">
+      <div className="md:sticky md:top-0 md:z-30 md:-mx-6 md:px-6 xl:-mx-8 xl:px-8 md:py-3 md:-my-3 md:bg-base">
         <FilterBar
           filters={filters}
           setFilters={setFilters}
@@ -124,108 +164,27 @@ export function Dashboard() {
         />
       </div>
 
-      <div className={`grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3 ${entityMode ? "xl:grid-cols-7" : "xl:grid-cols-6"}`}>
-        {entityMode ? (
-          <>
-            <KpiCard
-              label="Entries"
-              value={kpis.entries.toLocaleString()}
-              sub={`${kpis.races.toLocaleString()} races`}
-              info="Race starts matching the filters. More entries = more reliable percentages."
-            />
-            <KpiCard
-              label="Wins"
-              value={kpis.wins.toLocaleString()}
-              sub={`Win rate ${fmtPct(kpis.winPct)}`}
-              accent
-              info="First places, and the share of entered races won. The all-time greats sit above 20%."
-            />
-            <KpiCard
-              label="Podiums"
-              value={kpis.podiums.toLocaleString()}
-              sub={`${fmtPct(kpis.podiumPct)} of entries · ${kpis.poles} poles`}
-              info="Top-3 finishes — the consistency measure that wins championships. Poles count qualifying P1s."
-            />
-            <KpiCard
-              label="Points / race"
-              value={fmtNum(kpis.pointsPerEntry, 2)}
-              sub={`${fmtNum(kpis.pointsPerEntryExclMech, 2)} excl. mech DNF · ${kpis.points.toLocaleString()} total`}
-              info="Average championship points per entry — the fairest cross-era comparison since calendars and scoring systems changed over time. The adjusted figure excludes entries lost to mechanical failure, isolating performance from car fragility."
-            />
-            <KpiCard
-              label="Teammate quali delta"
-              value={
-                kpis.avgTeammateGapMs === null
-                  ? "—"
-                  : `${kpis.avgTeammateGapMs <= 0 ? "" : "+"}${(kpis.avgTeammateGapMs / 1000).toFixed(3)}s`
-              }
-              sub="Avg gap to teammate, 1994+"
-              info="Average qualifying gap to the best teammate in the deepest session both ran (Q3 > Q2 > Q1). Identical machinery makes this the purest raw-pace metric: negative means faster than the teammate. Gaps over 3s (wet sessions, damage) are excluded."
-            />
-            <KpiCard
-              label="Avg positions gained"
-              value={kpis.posGained === null ? "—" : (kpis.posGained > 0 ? "+" : "") + kpis.posGained.toFixed(2)}
-              sub={`Grid ${fmtNum(kpis.avgGrid)} → finish ${fmtNum(kpis.avgFinish)}`}
-              info="Race craft: average places gained (+) or lost (−) between starting grid slot and classified finish. Positive means they race better than they qualify."
-            />
-            <KpiCard
-              label="DNF rate"
-              value={fmtPct(kpis.dnfPct)}
-              sub={`Mech ${fmtPct(kpis.mechPct)} · incident ${fmtPct(kpis.incidentPct)}`}
-              info="Share of entries not finished due to mechanical failure or on-track incident. The hidden championship-killer."
-            />
-          </>
-        ) : (
-          <>
-            <KpiCard
-              label="Races"
-              value={kpis.races.toLocaleString()}
-              sub={`${kpis.entries.toLocaleString()} entries`}
-              info="Grands Prix (and sprints, if included) matching the filters, with total car entries."
-            />
-            <KpiCard
-              label="Unique winners"
-              value={kpis.uniqueWinners.toLocaleString()}
-              accent
-              info="How many different drivers won a race in this slice — a quick read on how competitive an era was. Few winners = dominance."
-            />
-            <KpiCard
-              label="DNF rate"
-              value={fmtPct(kpis.dnfPct)}
-              sub={`Mech ${fmtPct(kpis.mechPct)} · incident ${fmtPct(kpis.incidentPct)}`}
-              info="Share of all entries that retired. Watch it collapse from ~40% in the 1950s to single digits today — the story of F1 engineering."
-            />
-            <KpiCard
-              label="Pole → win"
-              value={fmtPct(kpis.poleWinConversion)}
-              sub="Share of wins from pole"
-              info="How often the race winner started from pole position. High values mean qualifying decides the race; low values mean overtaking (or chaos) matters."
-            />
-            <KpiCard
-              label="Avg pit stop"
-              value={kpis.avgPitMs === null ? "—" : `${(kpis.avgPitMs / 1000).toFixed(2)} s`}
-              sub="Pit-lane time, 2011+"
-              info="Average pit-lane time per stop (entry to exit, including the speed-limited drive-through — stationary time is only 2–3s of it). Red-flag stops over 60s are excluded. Data exists from 2011 onward."
-            />
-            <KpiCard
-              label="Finishers / race"
-              value={fmtNum(kpis.avgFinishersPerRace)}
-              info="Average number of cars classified per race — attrition in one number. Modern races see almost the whole field finish; 1950s races often saw half retire."
-            />
-          </>
+      <div>
+        {entityName && (
+          <p className="text-sm text-ink-2 mb-2">
+            Showing <span className="text-accent">{entityName}</span>
+            {filters.driver !== null && `, ${data.drivers[filters.driver].nationality}`}
+            {filters.driver === null && filters.team !== null && `, ${data.constructors[filters.team].nationality}`}
+          </p>
         )}
+        <KpiStrip items={kpiItems} />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
-        <PointsBySeasonChart data={trends} entityName={entityName} />
+      {entityMode ? <PointShareChart data={share} entityName={entityName} /> : <EraDominanceChart data={dominance} />}
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
         <ReliabilityChart data={trends} />
-        <GridToFinishChart data={gridStats} />
         <FinishDistributionChart data={distribution} />
-        <EraDominanceChart data={dominance} />
+        <GridToFinishChart data={gridStats} />
         <PitStopChart data={trends} />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-3 sm:gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 sm:gap-5">
         <div className="lg:col-span-3">
           <ChampionshipBattle data={data} />
         </div>
@@ -236,19 +195,27 @@ export function Dashboard() {
 
       <StandingsTable drivers={driverStandings} constructors={constructorStandings} />
 
-      <footer className="text-xs text-ink-muted pt-2 pb-4">
-        Data:{" "}
-        <a
-          href="https://www.kaggle.com/datasets/rohanrao/formula-1-world-championship-1950-2020"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="underline decoration-edge underline-offset-2 hover:text-ink transition-colors"
-        >
-          Formula 1 World Championship (1950–2024)
-        </a>{" "}
-        via Kaggle / Ergast API, seasons {seasons[0]}–{seasons[seasons.length - 1]}. Qualifying data begins in 1994 and
-        pit stop data in 2011; poles before 1994 use grid P1. DNF = did not finish; sprints excluded from laps-led and
-        pit metrics. Not affiliated with Formula 1.
+      <footer className="text-sm leading-relaxed text-ink-muted pt-4 max-w-[80ch] text-pretty">
+        <p>
+          Data: 1950–2024 from the{" "}
+          <a href="https://www.kaggle.com/datasets/rohanrao/formula-1-world-championship-1950-2020" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-ink">
+            Formula 1 World Championship dataset
+          </a>{" "}
+          (Ergast); 2025 onward from the{" "}
+          <a href="https://github.com/jolpica/jolpica-f1" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-ink">
+            Jolpica-F1 API
+          </a>{" "}
+          (CC BY-NC-SA 4.0), refreshed every Monday. Qualifying data starts in 1994 and pit stops in 2011; earlier poles use
+          grid P1. From 2025 the source no longer says why a car retired. Not affiliated with Formula 1.
+        </p>
+        <p className="mt-3 flex flex-wrap gap-y-1">
+          <a href="https://gerymefernando.com" className="inline-flex items-center min-h-11 pr-6 underline underline-offset-2 hover:text-ink">
+            Built by Geryme Fernando
+          </a>
+          <a href="https://gerymefernando.com/work" className="inline-flex items-center min-h-11 underline underline-offset-2 hover:text-ink">
+            How it was built
+          </a>
+        </p>
       </footer>
     </div>
   );

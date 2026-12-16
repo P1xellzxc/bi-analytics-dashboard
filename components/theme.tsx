@@ -22,7 +22,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     setTheme((t) => {
       const next = t === "dark" ? "light" : "dark";
       localStorage.setItem("theme", next);
-      document.documentElement.classList.toggle("light", next === "light");
+      const root = document.documentElement;
+      root.classList.add("theme-switching");
+      root.classList.toggle("light", next === "light");
+      requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("theme-switching")));
       return next;
     });
   }, []);
@@ -33,41 +36,43 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 export const useTheme = () => useContext(ThemeContext);
 
 // Recharts needs concrete color values (SVG attributes can't resolve CSS vars
-// reliably), so chart palettes are provided per theme here.
+// reliably), so chart palettes are provided per theme here. One accent per chart
+// (Wada orange); everything else stays in the teal/cream family. Every mark
+// colour measured at 3:1 or better on the card surface.
 const CHART_PALETTES = {
   dark: {
-    primary: "#00c389", // Pantone 3395 C
-    secondary: "#418fde", // Pantone 279 C
-    tertiary: "#ffb81c", // Pantone 1235 C
-    // multi-line series (championship battles, stacked areas)
-    series: ["#00c389", "#418fde", "#ffb81c", "#9063cd", "#e56a54", "#9bd3dd", "#75787b"],
-    grid: "#333f48",
-    axis: "#97999b",
-    reference: "#75787b",
-    cursorFill: "#ffffff0a",
+    accent: "#fa9442",
+    neutral: "#4fb8c8",
+    soft: "#8aa7b8",
+    // categorical series (era dominance, championship battles), leader first
+    series: ["#fa9442", "#4fb8c8", "#e3d49a", "#e0806f", "#97cfa6", "#8aa7b8", "#5f7a86"],
+    grid: "rgba(243,239,214,0.08)",
+    axis: "#93a5a6",
+    cursorFill: "rgba(243,239,214,0.05)",
     tooltip: {
-      backgroundColor: "#1d252d",
-      border: "1px solid #333f48",
-      borderRadius: "8px",
-      fontSize: "12px",
-      color: "#d9d9d6",
+      backgroundColor: "#1d3846",
+      border: "1px solid rgba(243,239,214,0.14)",
+      borderRadius: "10px",
+      fontSize: "13px",
+      color: "#f3efd6",
+      fontFamily: "var(--font-sans)",
     },
   },
   light: {
-    primary: "#007a53", // Pantone 341 C
-    secondary: "#0057b8", // Pantone 2935 C
-    tertiary: "#ad841f", // Pantone 1255 C
-    series: ["#007a53", "#0057b8", "#ad841f", "#87189d", "#d14124", "#00606b", "#9a9da0"],
-    grid: "#dcdcda",
-    axis: "#63666a",
-    reference: "#9a9da0",
-    cursorFill: "#00000010",
+    accent: "#a8500c",
+    neutral: "#00727f",
+    soft: "#4d6a7b",
+    series: ["#a8500c", "#00727f", "#8a6a12", "#a63f2c", "#2c7a4e", "#4d6a7b", "#8c9aa1"],
+    grid: "rgba(27,54,68,0.09)",
+    axis: "#566c78",
+    cursorFill: "rgba(27,54,68,0.05)",
     tooltip: {
-      backgroundColor: "#ffffff",
-      border: "1px solid #bbbcbc",
-      borderRadius: "8px",
-      fontSize: "12px",
-      color: "#101820",
+      backgroundColor: "#fffdf6",
+      border: "1px solid rgba(27,54,68,0.16)",
+      borderRadius: "10px",
+      fontSize: "13px",
+      color: "#1b3644",
+      fontFamily: "var(--font-sans)",
     },
   },
 } as const;
@@ -81,12 +86,13 @@ export function ThemeToggle() {
   const { theme, toggle } = useTheme();
   return (
     <button
+      type="button"
       onClick={toggle}
       aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-      className="px-3 py-1.5 text-sm rounded-lg border border-edge text-ink-muted hover:text-ink hover:border-ink-muted transition-colors cursor-pointer"
+      className="h-11 px-4 text-sm rounded-full border border-edge text-ink-2 hover:text-ink hover:bg-raised transition-colors cursor-pointer whitespace-nowrap"
       suppressHydrationWarning
     >
-      {theme === "dark" ? "☀ Light" : "☾ Dark"}
+      {theme === "dark" ? "Light mode" : "Dark mode"}
     </button>
   );
 }
