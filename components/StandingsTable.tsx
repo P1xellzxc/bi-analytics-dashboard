@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { StandingRow } from "@/lib/analytics";
 
-type SortKey = "name" | "entries" | "wins" | "podiums" | "poles" | "points" | "pointsPerEntry" | "avgFinish" | "dnfPct";
+type SortKey = "name" | "entries" | "wins" | "podiums" | "poles" | "lapsLed" | "fastestLaps" | "points" | "pointsPerEntry" | "avgFinish" | "dnfPct";
 
 const COLS: { key: SortKey; label: string; title?: string }[] = [
   { key: "name", label: "Name" },
@@ -11,6 +11,8 @@ const COLS: { key: SortKey; label: string; title?: string }[] = [
   { key: "wins", label: "Wins" },
   { key: "podiums", label: "Podiums", title: "Top-3 finishes" },
   { key: "poles", label: "Poles", title: "Qualifying P1 (grid P1 for pre-1994 seasons)" },
+  { key: "lapsLed", label: "Laps led", title: "Laps completed in the lead, 1996 onward" },
+  { key: "fastestLaps", label: "Fastest laps", title: "Fastest lap of the race, 2004 onward" },
   { key: "points", label: "Points" },
   { key: "pointsPerEntry", label: "Pts/race" },
   { key: "avgFinish", label: "Avg finish", title: "Average classified finishing position" },
@@ -57,7 +59,7 @@ export function StandingsTable({ drivers, constructors }: { drivers: StandingRow
           <p className="text-sm text-ink-muted mt-1 max-w-[60ch] text-pretty">
             Grand Prix totals over the filters; points include sprints. Sort by any column. Points per race is fairer
             than total points, since calendars grew from 7 races in 1950 to 24 today, but scoring changed too: compare it
-            within an era.
+            within an era. Laps led start in 1996 and fastest laps in 2004, when the lap-by-lap records begin.
           </p>
         </div>
         <div role="group" aria-label="Table" className="flex rounded-full border border-edge overflow-hidden">
@@ -103,6 +105,8 @@ export function StandingsTable({ drivers, constructors }: { drivers: StandingRow
                 <td className="px-3 py-2.5 text-right figure text-ink">{s.wins}</td>
                 <td className="px-3 py-2.5 text-right figure text-ink">{s.podiums}</td>
                 <td className="px-3 py-2.5 text-right figure text-ink">{s.poles}</td>
+                <td className="px-3 py-2.5 text-right figure text-ink">{s.lapsLed.toLocaleString()}</td>
+                <td className="px-3 py-2.5 text-right figure text-ink">{s.fastestLaps}</td>
                 <td className="px-3 py-2.5 text-right figure text-accent">{s.points.toLocaleString()}</td>
                 <td className="px-3 py-2.5 text-right figure text-ink">{s.pointsPerEntry.toFixed(2)}</td>
                 <td className="px-3 py-2.5 text-right figure text-ink">

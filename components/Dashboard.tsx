@@ -119,7 +119,7 @@ export function Dashboard() {
   const kpiItems: Kpi[] = entityMode
     ? [
         { label: "Grand Prix wins", value: kpis.wins.toLocaleString(), sub: `${fmtPct(kpis.winPct)} of ${kpis.races.toLocaleString()} races entered`, accent: true },
-        { label: "Podiums", value: kpis.podiums.toLocaleString(), sub: `${fmtPct(kpis.podiumPct)} · ${kpis.poles} poles` },
+        { label: "Podiums", value: kpis.podiums.toLocaleString(), sub: `${fmtPct(kpis.podiumPct)} · ${kpis.poles} poles · ${kpis.lapsLed.toLocaleString()} laps led` },
         { label: "Points per race", value: fmtNum(kpis.pointsPerEntry, 2), sub: kpis.mechPct ? `${fmtNum(kpis.pointsPerEntryExclMech, 2)} without mechanical retirements` : "Sprint points included" },
         { label: "Qualifying gap to teammate", value: gap === null ? "—" : `${gap <= 0 ? "" : "+"}${(gap / 1000).toFixed(3)}s`, sub: "Average, 1994 onward; minus is faster" },
         { label: "Places gained per race", value: kpis.posGained === null ? "—" : (kpis.posGained > 0 ? "+" : "") + kpis.posGained.toFixed(2), sub: `Grid ${fmtNum(kpis.avgGrid)} to finish ${fmtNum(kpis.avgFinish)}` },
