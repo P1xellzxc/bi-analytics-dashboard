@@ -46,6 +46,8 @@ const CHART_PALETTES = {
     soft: "#8aa7b8",
     // categorical series (era dominance, championship battles), leader first
     series: ["#fa9442", "#4fb8c8", "#e3d49a", "#e0806f", "#97cfa6", "#8aa7b8", "#5f7a86"],
+    // "Other" in the era chart: a quiet ground, so the named teams read as the figure
+    other: "rgba(243,239,214,0.16)",
     grid: "rgba(243,239,214,0.08)",
     axis: "#93a5a6",
     cursorFill: "rgba(243,239,214,0.05)",
@@ -63,6 +65,7 @@ const CHART_PALETTES = {
     neutral: "#00727f",
     soft: "#4d6a7b",
     series: ["#a8500c", "#00727f", "#8a6a12", "#a63f2c", "#2c7a4e", "#4d6a7b", "#8c9aa1"],
+    other: "rgba(27,54,68,0.14)",
     grid: "rgba(27,54,68,0.09)",
     axis: "#566c78",
     cursorFill: "rgba(27,54,68,0.05)",

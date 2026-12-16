@@ -1,5 +1,5 @@
 # Design decisions — F1 Analytics
-Updated: 2026-12-17 (Asia/Manila)
+Updated: 2026-12-17 (Asia/Manila); charts revised 2026-12-16
 
 ## Brief
 Job: let someone explore 75 years of Formula 1 results, and show the BI work of the person who built it · User/moment: a recruiter arriving from the CV on a phone, or an F1 fan on a desktop · Top tasks: 1 read the headline numbers, 2 pick a driver, constructor or season range, 3 explore the charts · Must be obvious: what this is, who made it, how current the data is
@@ -22,6 +22,12 @@ Language: Swiss, carrying the portfolio's type — signature: one hairline-divid
 | 2026-12-17 | D2 | Title type | Mono "F1" + Bodoni "Analytics" | Italiana (its "1" reads as "ı"), Bodoni alone (its "1" reads as "l" or "I") | render | medium |
 | 2026-12-17 | D2 | 2025+ retirements | Own class "Retired, cause not published", dashed line on the reliability chart | Guessing mechanical or incident | Jolpica returns only "Retired" since 2024 | high |
 | 2026-12-17 | D2 | Theme | Follow system until toggled, then remember | Always dark by default | owner default: light and dark both checked | medium |
+| 2026-12-16 | D1 | Sprint results | Count wins, podiums, poles, finishes and retirements from Grands Prix; points include sprints | Mixing sprints in (Verstappen showed 90 wins, real 76; Hamilton 107, real 106) | Jolpica-F1 `drivers/{id}/results/1` totals | high |
+| 2026-12-16 | D1 | Era chart | 100% stacked bars per season, "Other" as a quiet ground | Step area (hid the last season; "Other" was a near-twin of Team Lotus's grey) | render | high |
+| 2026-12-16 | D2 | 2025+ retirement split | Mechanical and incident lines stop at 2024; KPI says "cause not published" | Lines dropping to 0% in 2025 (read as perfect reliability) | data: no causes from Jolpica | high |
+| 2026-12-16 | D2 | Grid to finish | Dashed "finish where you started" line; empty slots kept so the axis stays even | Bars alone | render | medium |
+| 2026-12-16 | D2 | Pit-lane axis | Starts near the data | Zero baseline (flattened a 3 s range into a straight line) | render | medium |
+| 2026-12-16 | D2 | Biggest climbs | Leave out the 1950–1960 Indianapolis 500 | Keep (9 of the top 10 were Indy 500 climbs from 33-car fields) | data | medium |
 
 ## Overrides by the user
 - 2026-12-17: retirements without a published cause are labelled automatically rather than hand-tagged (user's pick).

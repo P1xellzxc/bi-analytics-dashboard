@@ -3,6 +3,19 @@ import { Dataset, Filters, R, RACE, ResultRow } from "./types";
 const pct = (n: number, d: number) => (d > 0 ? (n / d) * 100 : null);
 const avg = (sum: number, d: number) => (d > 0 ? sum / d : null);
 
+/**
+ * Rows that count as races. Sprints add championship points but are not
+ * Grands Prix: counting a sprint win as a win (or a sprint-grid P1 as a pole)
+ * inflates every modern driver's record and divides points by too many
+ * "races". So wins, podiums, poles, finishes and retirements come from Grand
+ * Prix rows; points come from every row. If the filter leaves only sprints,
+ * the sprints are the races.
+ */
+export function raceRows(rows: ResultRow[]): ResultRow[] {
+  const gp = rows.filter((r) => r[R.sprint] === 0);
+  return gp.length > 0 ? gp : rows;
+}
+
 export function applyFilters(data: Dataset, f: Filters): ResultRow[] {
   return data.results.filter((r) => {
     const race = data.races[r[R.race]];
@@ -87,7 +100,9 @@ export function computeKpis(rows: ResultRow[]): Kpis {
   const raceIds = new Set<number>();
   const winners = new Set<number>();
 
-  for (const r of rows) {
+  for (const r of rows) points += r[R.points]; // sprint points count toward the championship
+  const main = raceRows(rows);
+  for (const r of main) {
     raceIds.add(r[R.race]);
     const pos = r[R.pos];
     if (pos === 1) {
@@ -98,7 +113,6 @@ export function computeKpis(rows: ResultRow[]): Kpis {
     if (pos !== null && pos <= 3) podiums++;
     const q = r[R.quali];
     if (q === 1 || (q === null && r[R.grid] === 1)) poles++;
-    points += r[R.points];
     if (pos !== null) {
       finSum += pos;
       finN++;
@@ -131,7 +145,7 @@ export function computeKpis(rows: ResultRow[]): Kpis {
     }
   }
 
-  const n = rows.length;
+  const n = main.length;
   return {
     entries: n,
     races: raceIds.size,
@@ -187,11 +201,12 @@ export function seasonTrends(rows: ResultRow[], data: Dataset): SeasonPoint[] {
         season,
         points: k.points,
         wins: k.wins,
-        mechPct: k.mechPct,
-        incidentPct: k.incidentPct,
-        unknownPct: k.unknownPct,
+        // From 2025 the source gives no cause, so the split is unknown, not zero.
+        mechPct: k.unknownPct ? null : k.mechPct,
+        incidentPct: k.unknownPct ? null : k.incidentPct,
+        unknownPct: k.unknownPct || null,
         avgPitS: k.avgPitMs !== null ? k.avgPitMs / 1000 : null,
-        entries: rs.length,
+        entries: k.entries,
       };
     });
 }
@@ -199,7 +214,7 @@ export function seasonTrends(rows: ResultRow[], data: Dataset): SeasonPoint[] {
 /** Average classified finish position and win rate by starting grid slot (1..20). */
 export function gridToFinish(rows: ResultRow[]): { grid: number; avgFinish: number | null; winPct: number | null; entries: number }[] {
   const buckets = Array.from({ length: 20 }, () => ({ finSum: 0, finN: 0, wins: 0, n: 0 }));
-  for (const r of rows) {
+  for (const r of raceRows(rows)) {
     const g = r[R.grid];
     if (g < 1 || g > 20) continue;
     const b = buckets[g - 1];
@@ -236,6 +251,7 @@ export interface StandingRow {
 
 export function standings(rows: ResultRow[], data: Dataset, by: "driver" | "constructor"): StandingRow[] {
   const key = by === "driver" ? R.driver : R.constructor;
+  const sprintOnly = rows.every((r) => r[R.sprint] === 1);
   const acc = new Map<number, { n: number; wins: number; pod: number; poles: number; pts: number; finSum: number; finN: number; dnf: number; led: number }>();
   for (const r of rows) {
     const id = r[key];
@@ -244,13 +260,15 @@ export function standings(rows: ResultRow[], data: Dataset, by: "driver" | "cons
       a = { n: 0, wins: 0, pod: 0, poles: 0, pts: 0, finSum: 0, finN: 0, dnf: 0, led: 0 };
       acc.set(id, a);
     }
+    a.pts += r[R.points];
+    // Sprints add points only; everything else counts Grands Prix.
+    if (r[R.sprint] === 1 && !sprintOnly) continue;
     a.n++;
     const pos = r[R.pos];
     if (pos === 1) a.wins++;
     if (pos !== null && pos <= 3) a.pod++;
     const q = r[R.quali];
     if (q === 1 || (q === null && r[R.grid] === 1)) a.poles++;
-    a.pts += r[R.points];
     if (pos !== null) {
       a.finSum += pos;
       a.finN++;
@@ -258,7 +276,7 @@ export function standings(rows: ResultRow[], data: Dataset, by: "driver" | "cons
     if (r[R.status] === 1 || r[R.status] === 2 || r[R.status] === 5) a.dnf++;
     a.led += r[R.lapsLed];
   }
-  return [...acc.entries()].map(([idx, a]) => ({
+  return [...acc.entries()].filter(([, a]) => a.n > 0).map(([idx, a]) => ({
     idx,
     name: by === "driver" ? data.drivers[idx].name : data.constructors[idx].name,
     sub: by === "driver" ? data.drivers[idx].nationality : data.constructors[idx].nationality,
@@ -323,7 +341,11 @@ export interface Comeback {
   gained: number;
 }
 
-/** Biggest single-race climbs from grid to classified finish. */
+/**
+ * Biggest single-race climbs from grid to classified finish. The 1950–1960
+ * Indianapolis 500s are left out: 33-car oval fields run by USAC teams that
+ * never raced the rest of the calendar, so their climbs would fill the table.
+ */
 export function comebacks(rows: ResultRow[], data: Dataset, limit = 15): Comeback[] {
   const out: Comeback[] = [];
   for (const r of rows) {
@@ -333,6 +355,7 @@ export function comebacks(rows: ResultRow[], data: Dataset, limit = 15): Comebac
     const gained = grid - pos;
     if (gained < 5) continue;
     const race = data.races[r[R.race]];
+    if (race[RACE.name].startsWith("Indianapolis")) continue;
     out.push({
       driver: data.drivers[r[R.driver]].name,
       constructor: data.constructors[r[R.constructor]].name,
@@ -346,7 +369,7 @@ export function comebacks(rows: ResultRow[], data: Dataset, limit = 15): Comebac
   return out.sort((a, b) => b.gained - a.gained || a.finish - b.finish || b.year - a.year).slice(0, limit);
 }
 
-/** Win rate + entries per circuit country — where races are won/lost. */
+/** Grand Prix results bucketed by finishing position, with non-classified as DNF/NC. */
 export function finishDistribution(rows: ResultRow[]): { label: string; entries: number }[] {
   const edges = [
     { label: "P1", test: (p: number) => p === 1 },
@@ -357,7 +380,7 @@ export function finishDistribution(rows: ResultRow[]): { label: string; entries:
   ];
   const out = edges.map((e) => ({ label: e.label, entries: 0 }));
   let dnf = 0;
-  for (const r of rows) {
+  for (const r of raceRows(rows)) {
     const p = r[R.pos];
     if (p === null) {
       dnf++;
