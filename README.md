@@ -1,6 +1,8 @@
 # F1 Analytics Dashboard
 
-Interactive Formula 1 analytics dashboard built with **Next.js**, **Tailwind CSS** and **Recharts**, covering every World Championship race from 1950 to the present — 1,125 Grands Prix, 27,000+ race entries, with qualifying, reliability and pit stop data.
+Interactive Formula 1 analytics dashboard built with **Next.js**, **Tailwind CSS** and **Recharts**, covering every World Championship race from 1950 to the latest round, with qualifying, reliability and pit stop data. New rounds are pulled from the free Jolpica-F1 API every Monday, so the data stays current without manual downloads.
+
+Live at [f1.gerymefernando.com](https://f1.gerymefernando.com). Part of [gerymefernando.com](https://gerymefernando.com).
 
 ## KPIs
 
@@ -27,31 +29,19 @@ The metrics F1 performance analysts actually track, in two modes:
 | **Avg positions gained** | Race craft: grid slot vs classified finish |
 | **DNF rate** (mechanical vs incident) | Reliability vs crash-proneness |
 
-Charts & panels: points by season (career arcs), reliability & attrition trend, grid slot → average finish, finishing-position distribution, **era dominance** (win share by constructor per season, stacked), pit stop performance by season, a **Championship Battle** explorer (cumulative points by round for any season's top drivers or constructors, with champion / final margin / lead-changes stats — powered by the standings files), a **Greatest Comeback Drives** table (biggest grid-to-finish climbs under the current filters), and a sortable championship table with a Drivers/Constructors toggle (entries, wins, podiums, poles, points, pts/race, avg finish, DNF %).
+Charts & panels: **era dominance** (win share by constructor per season) in the league view, or **share of all points scored** per season in the driver/constructor view (fair across scoring systems), reliability & attrition trend, grid slot → average finish, finishing-position distribution, pit stop performance by season, a **Championship Battle** explorer (cumulative points by round for any season's top drivers or constructors, with champion / final margin / lead-changes stats — powered by the standings files), a **Biggest climbs** table (biggest grid-to-finish climbs under the current filters), and a sortable championship table with a Drivers/Constructors toggle (entries, wins, podiums, poles, points, pts/race, avg finish, DNF %).
 
 ## Filters
 
-Season range (1950→present) · session (GP / sprint) · driver · constructor · driver nationality · circuit · circuit country · result status (finished / mechanical DNF / incident DNF / disqualified) · grid position bucket (pole, front row, top 10, P11+, pit-lane start).
+Season range, driver and constructor up front; behind **More filters**: session (GP / sprint) · driver · constructor · driver nationality · circuit · circuit country · result status (finished / mechanical DNF / incident DNF / cause not published / disqualified) · grid position bucket (pole, front row, top 10, P11+, pit-lane start).
 
 All filtering and aggregation happen client-side over a compact ~1.3 MB JSON payload, so every interaction is instant.
 
-## Design system — cinematic 60-30-10, Pantone, dual theme
+## Design
 
-The UI follows the 60-30-10 color rule with Pantone colors in both a **dark theme (default)** and a **light theme** — toggle in the header, persisted in `localStorage`. Every text/background pairing is verified against WCAG AA (≥ 4.5:1 for normal text):
+The dashboard shares its type and colour with [gerymefernando.com](https://gerymefernando.com): Bodoni Moda for the title, Hanken Grotesk for text, Azeret Mono for every figure (tabular, slashed zero, like a timing sheet), and the ring mark linking back to the portfolio. Colours come from Sanzo Wada combination no. 140 (dusk blue, cream, orange), in a dark theme and a light theme. The theme follows the system setting until the toggle is used, then remembers the choice, and an inline script applies it before paint so there is no flash.
 
-| Role | Dark (Pantone / hex / contrast) | Light (Pantone / hex / contrast) |
-| --- | --- | --- |
-| 60% page background | Black 6 C `#101820` | Cool Gray 1 C tint `#EFEFED` |
-| 30% cards & panels | 433 C `#1D252D` | White `#FFFFFF` |
-| 10% accent | 3395 C `#00C389` (6.8:1 ✓) | 341 C `#007A53` (5.4:1 ✓) |
-| Primary text | Cool Gray 1 C `#D9D9D6` (11.0:1 ✓) | Black 6 C `#101820` (17.9:1 ✓) |
-| Secondary text | Cool Gray 7 C `#97999B` (5.4:1 ✓) | Cool Gray 10 C `#63666A` (5.8:1 ✓) |
-| Negative values | 178 C `#FF585D` (5.0:1 ✓) | 1797 C `#CB333B` (5.2:1 ✓) |
-| Chart series 2 | 279 C `#418FDE` (4.6:1 ✓) | 2935 C `#0057B8` (6.9:1 ✓) |
-| Chart series 3 | 1235 C `#FFB81C` (9.0:1 ✓) | 1255 C `#AD841F` (3.4:1, charts only) |
-| Borders (decorative) | 432 C `#333F48` | Cool Gray 4 C `#BBBCBC` |
-
-Theme tokens live in `app/globals.css` as CSS variables switched by an `html.light` class (no flash on load — an inline script applies the saved theme before paint), exposed as Tailwind classes (`bg-surface`, `text-ink`, `text-accent`, …). Chart palettes are theme-aware via `components/theme.tsx`. The layout is full-width and responsive — filters, KPI grids and charts collapse from a 6–7 column desktop grid down to a 2-column phone layout.
+Text pairings are measured for WCAG AA (4.5:1 or more); the lowest are muted text at 4.79:1 on dark and 4.65:1 on light. Tokens live in `app/globals.css` as CSS variables switched by an `html.light` class; chart palettes are in `components/theme.tsx`. Design decisions are recorded in `design-tools/DECISIONS.md`.
 
 ## Development
 
@@ -74,7 +64,18 @@ npm run dev          # http://localhost:3000
 - `lap_times.csv` (589k rows, 17 MB) — pre-aggregated at build time into laps-led per entry, so it never ships to the browser
 - DNF statuses are classified into finished / mechanical / incident / disqualified / other
 
-To refresh with new seasons, replace the CSVs in `data/` and rebuild.
+- From 2025 the source gives only a generic "Retired" status, so those retirements are labelled **Retired, cause not published** and kept out of the mechanical/incident split
+
+### Weekly refresh
+
+`scripts/fetch-jolpica.mjs` asks the [Jolpica-F1 API](https://github.com/jolpica/jolpica-f1) (the community successor to Ergast, same schema) for every round from 2025 onward that is not yet in `data/races.csv`, and appends results, sprints, qualifying, pit stops, lap times and standings to the CSVs in the same Kaggle format. New drivers, constructors and circuits are matched by their Ergast ref. It stays under the API's 500 requests/hour limit and caches responses in `.cache/` (git-ignored).
+
+`.github/workflows/refresh-data.yml` runs it every Monday at 06:17 UTC (and on demand), checks the dataset still builds, and commits the CSVs only when something changed; Vercel rebuilds `public/data/f1.json` on deploy.
+
+```bash
+node scripts/fetch-jolpica.mjs   # append new rounds to data/*.csv
+npm run build:data               # rebuild the payload
+```
 
 ## Deploying to a subdomain
 
@@ -92,7 +93,7 @@ To refresh with new seasons, replace the CSVs in `data/` and rebuild.
 
 ## Data source & attribution
 
-The data comes from the Kaggle dataset **[Formula 1 World Championship (1950–2024)](https://www.kaggle.com/datasets/rohanrao/formula-1-world-championship-1950-2020)** by Rohan Rao (vopani), itself sourced from the **[Ergast Developer API](http://ergast.com/mrd/)**. The CSVs remain subject to the dataset's license and terms as published on Kaggle. This project is unofficial and is not associated in any way with the Formula 1 companies. F1 and related marks are trademarks of Formula One Licensing B.V.
+Seasons 1950–2024 come from the Kaggle dataset **[Formula 1 World Championship (1950–2024)](https://www.kaggle.com/datasets/rohanrao/formula-1-world-championship-1950-2020)** by Rohan Rao (vopani), itself sourced from the **[Ergast Developer API](http://ergast.com/mrd/)**. The CSVs remain subject to the dataset's license and terms as published on Kaggle. Seasons from 2025 onward come from the **[Jolpica-F1 API](https://github.com/jolpica/jolpica-f1)**, licensed [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) (non-commercial, attribution, share-alike); this dashboard is a non-commercial portfolio project. This project is unofficial and is not associated in any way with the Formula 1 companies. F1 and related marks are trademarks of Formula One Licensing B.V.
 
 ## License
 

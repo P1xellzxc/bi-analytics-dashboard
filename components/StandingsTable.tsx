@@ -12,9 +12,9 @@ const COLS: { key: SortKey; label: string; title?: string }[] = [
   { key: "podiums", label: "Podiums", title: "Top-3 finishes" },
   { key: "poles", label: "Poles", title: "Qualifying P1 (grid P1 for pre-1994 seasons)" },
   { key: "points", label: "Points" },
-  { key: "pointsPerEntry", label: "Pts/Race" },
-  { key: "avgFinish", label: "Avg Finish", title: "Average classified finishing position" },
-  { key: "dnfPct", label: "DNF %", title: "Mechanical + incident retirements" },
+  { key: "pointsPerEntry", label: "Pts/race" },
+  { key: "avgFinish", label: "Avg finish", title: "Average classified finishing position" },
+  { key: "dnfPct", label: "DNF %", title: "Share of entries that retired" },
 ];
 
 function sortValue(s: StandingRow, key: SortKey): string | number {
@@ -46,71 +46,68 @@ export function StandingsTable({ drivers, constructors }: { drivers: StandingRow
     }
   };
 
-  const tabCls = (active: boolean) =>
-    `px-3 py-1 text-xs rounded-lg border transition-colors cursor-pointer ${
-      active ? "border-accent text-accent" : "border-edge text-ink-muted hover:text-ink hover:border-ink-muted"
-    }`;
+  const seg = (active: boolean) =>
+    `h-11 px-4 text-sm transition-colors cursor-pointer ${active ? "bg-raised text-ink" : "text-ink-2 hover:text-ink"}`;
 
   return (
-    <div className="rounded-xl border border-edge/50 bg-surface overflow-hidden">
-      <div className="p-4 pb-2 flex flex-wrap items-start justify-between gap-2">
+    <section className="rounded-2xl bg-surface overflow-hidden">
+      <div className="p-5 sm:p-6 pb-4 flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
         <div>
-          <h3 className="text-sm font-semibold text-ink">Championship Table</h3>
-          <p className="text-xs text-ink-muted mt-0.5">
-            Aggregated over the filtered entries. Click a column to sort.
+          <h2 className="text-base font-medium text-ink">Championship table</h2>
+          <p className="text-sm text-ink-muted mt-1 max-w-[60ch] text-pretty">
+            Totals over the filtered entries. Sort by any column; points per race is the fairest cross-era measure, since
+            calendars grew from 7 races in 1950 to 24 today.
           </p>
         </div>
-        <div className="flex gap-2">
-          <button className={tabCls(mode === "drivers")} onClick={() => setMode("drivers")}>
+        <div role="group" aria-label="Table" className="flex rounded-full border border-edge overflow-hidden">
+          <button type="button" aria-pressed={mode === "drivers"} className={seg(mode === "drivers")} onClick={() => setMode("drivers")}>
             Drivers
           </button>
-          <button className={tabCls(mode === "constructors")} onClick={() => setMode("constructors")}>
+          <button type="button" aria-pressed={mode === "constructors"} className={seg(mode === "constructors")} onClick={() => setMode("constructors")}>
             Constructors
           </button>
         </div>
       </div>
-      <p className="px-4 pb-2 text-xs leading-relaxed text-ink-muted">
-        <span className="font-medium text-ink-muted">What it&apos;s for: </span>
-        Rank anyone by any metric: raw success (Wins, Podiums, Points), one-lap pace (Poles), consistency (Pts/Race,
-        Avg Finish) and reliability (DNF %). Pts/Race is the fairest cross-era comparison because calendars grew from
-        7 races in 1950 to 24 today.
-      </p>
-      <div className="overflow-x-auto max-h-[480px] overflow-y-auto">
+      <div className="overflow-x-auto max-h-[480px] overflow-y-auto" tabIndex={0} role="region" aria-label="Championship table, scrollable">
         <table className="w-full text-sm">
           <thead className="sticky top-0 bg-surface z-10">
-            <tr className="border-b border-edge/50">
+            <tr className="border-b border-edge">
               {COLS.map((c) => (
                 <th
                   key={c.key}
                   title={c.title}
-                  onClick={() => onSort(c.key)}
-                  className={`px-3 py-2 text-[11px] font-medium uppercase tracking-wider text-ink-muted cursor-pointer select-none hover:text-ink whitespace-nowrap ${
-                    c.key === "name" ? "text-left" : "text-right"
-                  }`}
+                  aria-sort={sortKey === c.key ? (desc ? "descending" : "ascending") : "none"}
+                  className={`p-0 text-xs font-normal text-ink-muted whitespace-nowrap ${c.key === "name" ? "text-left" : "text-right"}`}
                 >
-                  {c.label}
-                  {sortKey === c.key && <span className="ml-1 text-accent">{desc ? "▾" : "▴"}</span>}
+                  <button
+                    type="button"
+                    onClick={() => onSort(c.key)}
+                    className={`w-full min-h-11 px-3 cursor-pointer hover:text-ink ${c.key === "name" ? "text-left pl-5 sm:pl-6" : "text-right"} ${sortKey === c.key ? "text-ink" : ""}`}
+                  >
+                    {c.label}
+                    {sortKey === c.key && <span className="ml-1 text-accent" aria-hidden="true">{desc ? "↓" : "↑"}</span>}
+                  </button>
                 </th>
               ))}
             </tr>
           </thead>
           <tbody>
             {sorted.slice(0, 100).map((s) => (
-              <tr key={`${mode}-${s.idx}`} className="border-b border-edge/30 hover:bg-edge/20">
-                <td className="px-3 py-2 text-ink whitespace-nowrap">
+              <tr key={`${mode}-${s.idx}`} className="border-b border-edge hover:bg-raised">
+                <td className="pl-5 sm:pl-6 pr-3 py-2.5 text-ink whitespace-nowrap">
                   {s.name}
                   <span className="ml-2 text-xs text-ink-muted">{s.sub}</span>
                 </td>
-                <td className="px-3 py-2 text-right tabular-nums text-ink-muted">{s.entries.toLocaleString()}</td>
-                <td className="px-3 py-2 text-right tabular-nums text-ink">{s.wins}</td>
-                <td className="px-3 py-2 text-right tabular-nums text-ink">{s.podiums}</td>
-                <td className="px-3 py-2 text-right tabular-nums text-ink">{s.poles}</td>
-                <td className="px-3 py-2 text-right tabular-nums text-accent">{s.points.toLocaleString()}</td>
-                <td className="px-3 py-2 text-right tabular-nums text-ink">{s.pointsPerEntry.toFixed(2)}</td>
-                <td className="px-3 py-2 text-right tabular-nums text-ink">
+                <td className="px-3 py-2.5 text-right figure text-ink-muted">{s.entries.toLocaleString()}</td>
+                <td className="px-3 py-2.5 text-right figure text-ink">{s.wins}</td>
+                <td className="px-3 py-2.5 text-right figure text-ink">{s.podiums}</td>
+                <td className="px-3 py-2.5 text-right figure text-ink">{s.poles}</td>
+                <td className="px-3 py-2.5 text-right figure text-accent">{s.points.toLocaleString()}</td>
+                <td className="px-3 py-2.5 text-right figure text-ink">{s.pointsPerEntry.toFixed(2)}</td>
+                <td className="px-3 py-2.5 text-right figure text-ink">
                   {s.avgFinish === null ? "—" : s.avgFinish.toFixed(1)}
                 </td>
-                <td className={`px-3 py-2 text-right tabular-nums ${s.dnfPct !== null && s.dnfPct > 30 ? "text-neg" : "text-ink"}`}>
+                <td className={`px-3 py-2.5 text-right figure ${s.dnfPct !== null && s.dnfPct > 30 ? "text-neg" : "text-ink"}`}>
                   {s.dnfPct === null ? "—" : `${s.dnfPct.toFixed(1)}%`}
                 </td>
               </tr>
@@ -119,10 +116,10 @@ export function StandingsTable({ drivers, constructors }: { drivers: StandingRow
         </table>
       </div>
       {sorted.length > 100 && (
-        <p className="px-4 py-2 text-xs text-ink-muted border-t border-edge/30">
-          Showing top 100 of {sorted.length.toLocaleString()} — narrow the filters to see the rest.
+        <p className="px-5 sm:px-6 py-3 text-xs text-ink-muted border-t border-edge">
+          Showing the top 100 of {sorted.length.toLocaleString()}. Narrow the filters to see the rest.
         </p>
       )}
-    </div>
+    </section>
   );
 }

@@ -42,3 +42,6 @@ next-env.d.ts
 
 # generated data payload (rebuilt by scripts/build-data.mjs via prebuild)
 /public/data/
+
+# API response cache (scripts/fetch-jolpica.mjs)
+/.cache/

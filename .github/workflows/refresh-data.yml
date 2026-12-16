@@ -1,0 +1,43 @@
+name: Refresh race data
+
+# Every Monday after a race weekend, pull any new rounds from the Jolpica-F1 API,
+# check the dataset still builds, and commit the CSVs. Vercel rebuilds f1.json on deploy.
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-data
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fetch new rounds
+        run: node scripts/fetch-jolpica.mjs
+        env:
+          JOLPICA_DELAY_MS: "7300"
+          JOLPICA_MAX_MINUTES: "45"
+      - name: Check the dataset builds
+        run: node scripts/build-data.mjs
+      - name: Commit if anything changed
+        run: |
+          if git diff --quiet -- data; then
+            echo "No new rounds."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git commit -m "Refresh race data from Jolpica-F1"
+          git push

@@ -1,0 +1,30 @@
+# Design decisions — F1 Analytics
+Updated: 2026-12-17 (Asia/Manila)
+
+## Brief
+Job: let someone explore 75 years of Formula 1 results, and show the BI work of the person who built it · User/moment: a recruiter arriving from the CV on a phone, or an F1 fan on a desktop · Top tasks: 1 read the headline numbers, 2 pick a driver, constructor or season range, 3 explore the charts · Must be obvious: what this is, who made it, how current the data is
+
+Priority list: title and data-as-of line → season/driver/constructor filters → KPI strip → main chart (era dominance, or share of points for one driver/team) → supporting charts → title fight → biggest climbs → standings table → footer credits.
+
+## Direction
+Product: an F1 results explorer by Geryme Fernando · Character: precise like a timing sheet, archival, calm · World: the printed race classification and the pit wall at dusk · Moments: the KPI timing strip and the main chart · Signature: the ring mark from gerymefernando.com and mono timing figures (Azeret Mono, tabular, slashed zero)
+
+## System
+Language: Swiss, carrying the portfolio's type — signature: one hairline-divided KPI strip, figures in mono · Palette: Sanzo Wada no. 140 dusk. Dark: base #0e1c24, surface #152a35, raised #1d3846, ink #f3efd6, ink-2 #b8c2b9, muted #93a5a6, accent #fa9442, teal #4fb8c8. Light: base #f6f4ea, surface #fffdf6, raised #efecdf, ink #1b3644, ink-2 #3e5664, muted #566c78, accent #a8500c, teal #00727f · Type: Bodoni Moda (title, opsz 11), Hanken Grotesk (text, 12/14/16), Azeret Mono (figures and the "F1" of the title) · Tokens: `app/globals.css`, chart colours in `components/theme.tsx`
+
+## Decisions
+| Date | Class | Decision | Chosen | Rejected (why) | Evidence | Confidence |
+|---|---|---|---|---|---|---|
+| 2026-12-17 | D1 | Visual system | Portfolio's Wada dusk palette and type | Old Pantone green-on-black (no tie to the portfolio, read as a generic template) | measured: contrast.py, every text pair ≥4.5:1 (lowest muted 4.79 dark, 4.65 light) | high |
+| 2026-12-17 | D1 | Filters | 4 up front (seasons, driver, constructor), 6 behind "More filters" with an active count | All 10 visible (phone first screen was only filters) | render 390×844 before/after | high |
+| 2026-12-17 | D1 | Main chart | Era dominance in league view; share of points per season in entity view | Points by season (jumps 3× in 2010 from the scoring change, not performance) | data: scoring rule changes 2003, 2010 | high |
+| 2026-12-17 | D2 | KPIs | One strip of numbers with hairlines | Separate cards with icons | squint | medium |
+| 2026-12-17 | D2 | Title type | Mono "F1" + Bodoni "Analytics" | Italiana (its "1" reads as "ı"), Bodoni alone (its "1" reads as "l" or "I") | render | medium |
+| 2026-12-17 | D2 | 2025+ retirements | Own class "Retired, cause not published", dashed line on the reliability chart | Guessing mechanical or incident | Jolpica returns only "Retired" since 2024 | high |
+| 2026-12-17 | D2 | Theme | Follow system until toggled, then remember | Always dark by default | owner default: light and dark both checked | medium |
+
+## Overrides by the user
+- 2026-12-17: retirements without a published cause are labelled automatically rather than hand-tagged (user's pick).
+
+## Open
+- Mockup step was skipped; the redesign went straight to code using the portfolio's existing system.

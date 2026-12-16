@@ -20,6 +20,7 @@ export function applyFilters(data: Dataset, f: Filters): ResultRow[] {
       if (f.status === "finished" && s !== 0) return false;
       if (f.status === "mechanical" && s !== 1) return false;
       if (f.status === "incident" && s !== 2) return false;
+      if (f.status === "unknown" && s !== 5) return false;
       if (f.status === "dsq" && s !== 3) return false;
     }
     if (f.gridBucket !== "all") {
@@ -47,9 +48,10 @@ export interface Kpis {
   avgFinish: number | null; // classified results only
   avgGrid: number | null; // grid > 0 only
   posGained: number | null; // grid - finish, classified with grid > 0
-  dnfPct: number | null; // mechanical + incident
+  dnfPct: number | null; // mechanical + incident + cause not published
   mechPct: number | null;
   incidentPct: number | null;
+  unknownPct: number | null; // retired, cause not published (2025+)
   avgPitMs: number | null;
   lapsLed: number;
   fastestLaps: number;
@@ -73,6 +75,7 @@ export function computeKpis(rows: ResultRow[]): Kpis {
   let gainN = 0;
   let mech = 0;
   let incident = 0;
+  let unknown = 0;
   let pitMsSum = 0;
   let pitN = 0;
   let lapsLed = 0;
@@ -111,6 +114,7 @@ export function computeKpis(rows: ResultRow[]): Kpis {
     if (r[R.status] === 0) finished++;
     if (r[R.status] === 1) mech++;
     if (r[R.status] === 2) incident++;
+    if (r[R.status] === 5) unknown++;
     const pitAvg = r[R.pitAvgMs];
     const pitCount = r[R.pitCount];
     if (pitAvg !== null && pitCount !== null) {
@@ -141,9 +145,10 @@ export function computeKpis(rows: ResultRow[]): Kpis {
     avgFinish: avg(finSum, finN),
     avgGrid: avg(gridSum, gridN),
     posGained: avg(gainSum, gainN),
-    dnfPct: pct(mech + incident, n),
+    dnfPct: pct(mech + incident + unknown, n),
     mechPct: pct(mech, n),
     incidentPct: pct(incident, n),
+    unknownPct: pct(unknown, n),
     avgPitMs: avg(pitMsSum, pitN),
     lapsLed,
     fastestLaps,
@@ -161,6 +166,7 @@ export interface SeasonPoint {
   wins: number;
   mechPct: number | null;
   incidentPct: number | null;
+  unknownPct: number | null;
   avgPitS: number | null;
   entries: number;
 }
@@ -183,6 +189,7 @@ export function seasonTrends(rows: ResultRow[], data: Dataset): SeasonPoint[] {
         wins: k.wins,
         mechPct: k.mechPct,
         incidentPct: k.incidentPct,
+        unknownPct: k.unknownPct,
         avgPitS: k.avgPitMs !== null ? k.avgPitMs / 1000 : null,
         entries: rs.length,
       };
@@ -248,7 +255,7 @@ export function standings(rows: ResultRow[], data: Dataset, by: "driver" | "cons
       a.finSum += pos;
       a.finN++;
     }
-    if (r[R.status] === 1 || r[R.status] === 2) a.dnf++;
+    if (r[R.status] === 1 || r[R.status] === 2 || r[R.status] === 5) a.dnf++;
     a.led += r[R.lapsLed];
   }
   return [...acc.entries()].map(([idx, a]) => ({
@@ -361,4 +368,30 @@ export function finishDistribution(rows: ResultRow[]): { label: string; entries:
   }
   out.push({ label: "DNF/NC", entries: dnf });
   return out;
+}
+
+/**
+ * Season-by-season share of all championship points that the selected entries
+ * scored. Scoring systems changed (10-6-4… became 25-18-15… in 2010), so a
+ * share compares eras fairly where raw points cannot.
+ */
+export function pointShare(rows: ResultRow[], data: Dataset, session: Filters["session"]): { season: number; share: number | null; points: number }[] {
+  const totals = new Map<number, number>();
+  for (const r of data.results) {
+    if (session === "race" && r[R.sprint] === 1) continue;
+    if (session === "sprint" && r[R.sprint] === 0) continue;
+    const y = data.races[r[R.race]][RACE.year];
+    totals.set(y, (totals.get(y) ?? 0) + r[R.points]);
+  }
+  const mine = new Map<number, number>();
+  for (const r of rows) {
+    const y = data.races[r[R.race]][RACE.year];
+    mine.set(y, (mine.get(y) ?? 0) + r[R.points]);
+  }
+  return [...mine.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([season, points]) => {
+      const t = totals.get(season) ?? 0;
+      return { season, points, share: t > 0 ? (points / t) * 100 : null };
+    });
 }

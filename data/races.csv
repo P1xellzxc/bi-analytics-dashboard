@@ -1124,3 +1124,17 @@ raceId,year,round,circuitId,name,date,time,url,fp1_date,fp1_time,fp2_date,fp2_ti
 1142,2024,22,80,"Las Vegas Grand Prix","2024-11-23","06:00:00","https://en.wikipedia.org/wiki/2024_Las_Vegas_Grand_Prix","2024-11-21","02:30:00","2024-11-21","06:00:00","2024-11-22","02:30:00","2024-11-22","06:00:00",\N,\N
 1143,2024,23,78,"Qatar Grand Prix","2024-12-01","17:00:00","https://en.wikipedia.org/wiki/2024_Qatar_Grand_Prix","2024-11-29","13:30:00","2024-11-29","17:30:00",\N,\N,"2024-11-30","17:00:00","2024-11-30","13:00:00"
 1144,2024,24,24,"Abu Dhabi Grand Prix","2024-12-08","13:00:00","https://en.wikipedia.org/wiki/2024_Abu_Dhabi_Grand_Prix","2024-12-06","09:30:00","2024-12-06","13:00:00","2024-12-07","10:30:00","2024-12-07","14:00:00",\N,\N
+1145,2025,1,1,"Australian Grand Prix","2025-03-16","04:00:00","https://en.wikipedia.org/wiki/2025_Australian_Grand_Prix",\N,\N,\N,\N,\N,\N,"2025-03-15","05:00:00",\N,\N
+1146,2025,2,17,"Chinese Grand Prix","2025-03-23","07:00:00","https://en.wikipedia.org/wiki/2025_Chinese_Grand_Prix",\N,\N,\N,\N,\N,\N,"2025-03-22","07:00:00","2025-03-22","03:00:00"
+1147,2025,3,22,"Japanese Grand Prix","2025-04-06","05:00:00","https://en.wikipedia.org/wiki/2025_Japanese_Grand_Prix",\N,\N,\N,\N,\N,\N,"2025-04-05","06:00:00",\N,\N
+1148,2025,4,3,"Bahrain Grand Prix","2025-04-13","15:00:00","https://en.wikipedia.org/wiki/2025_Bahrain_Grand_Prix",\N,\N,\N,\N,\N,\N,"2025-04-12","16:00:00",\N,\N
+1149,2025,5,77,"Saudi Arabian Grand Prix","2025-04-20","17:00:00","https://en.wikipedia.org/wiki/2025_Saudi_Arabian_Grand_Prix",\N,\N,\N,\N,\N,\N,"2025-04-19","17:00:00",\N,\N
+1150,2025,6,79,"Miami Grand Prix","2025-05-04","20:00:00","https://en.wikipedia.org/wiki/2025_Miami_Grand_Prix",\N,\N,\N,\N,\N,\N,"2025-05-03","20:00:00","2025-05-03","16:00:00"
+1151,2025,7,21,"Emilia Romagna Grand Prix","2025-05-18","13:00:00","https://en.wikipedia.org/wiki/2025_Emilia_Romagna_Grand_Prix",\N,\N,\N,\N,\N,\N,"2025-05-17","14:00:00",\N,\N
+1152,2025,8,6,"Monaco Grand Prix","2025-05-25","13:00:00","https://en.wikipedia.org/wiki/2025_Monaco_Grand_Prix",\N,\N,\N,\N,\N,\N,"2025-05-24","14:00:00",\N,\N
+1153,2025,9,4,"Spanish Grand Prix","2025-06-01","13:00:00","https://en.wikipedia.org/wiki/2025_Spanish_Grand_Prix",\N,\N,\N,\N,\N,\N,"2025-05-31","14:00:00",\N,\N
+1154,2025,10,7,"Canadian Grand Prix","2025-06-15","18:00:00","https://en.wikipedia.org/wiki/2025_Canadian_Grand_Prix",\N,\N,\N,\N,\N,\N,"2025-06-14","20:00:00",\N,\N
+1155,2025,11,70,"Austrian Grand Prix","2025-06-29","13:00:00","https://en.wikipedia.org/wiki/2025_Austrian_Grand_Prix",\N,\N,\N,\N,\N,\N,"2025-06-28","14:00:00",\N,\N
+1156,2025,12,9,"British Grand Prix","2025-07-06","14:00:00","https://en.wikipedia.org/wiki/2025_British_Grand_Prix",\N,\N,\N,\N,\N,\N,"2025-07-05","14:00:00",\N,\N
+1157,2025,13,13,"Belgian Grand Prix","2025-07-27","13:00:00","https://en.wikipedia.org/wiki/2025_Belgian_Grand_Prix",\N,\N,\N,\N,\N,\N,"2025-07-26","14:00:00","2025-07-26","10:00:00"
+1158,2025,14,11,"Hungarian Grand Prix","2025-08-03","13:00:00","https://en.wikipedia.org/wiki/2025_Hungarian_Grand_Prix",\N,\N,\N,\N,\N,\N,"2025-08-02","14:00:00",\N,\N

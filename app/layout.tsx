@@ -1,22 +1,31 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
 import { ThemeProvider } from "@/components/theme";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+const description =
+  "Every Formula 1 World Championship race since 1950: wins, reliability, qualifying, pit stops and title fights, updated after each race weekend. Built by Geryme Fernando.";
 
 export const metadata: Metadata = {
-  title: "F1 Analytics | Results, Reliability & Pit Stops",
-  description:
-    "Interactive Formula 1 analytics dashboard: wins, podiums, reliability, qualifying-to-race performance and pit stop times, 1950 to present.",
+  metadataBase: new URL("https://f1.gerymefernando.com"),
+  title: "F1 Analytics | Every World Championship race since 1950",
+  description,
+  alternates: { canonical: "/" },
+  authors: [{ name: "Geryme Fernando", url: "https://gerymefernando.com" }],
+  openGraph: {
+    type: "website",
+    url: "https://f1.gerymefernando.com",
+    title: "F1 Analytics by Geryme Fernando",
+    description,
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "F1 Analytics: era dominance and championship battles since 1950" }],
+  },
+  twitter: { card: "summary_large_image", title: "F1 Analytics by Geryme Fernando", description, images: ["/og.png"] },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#0e1c24" },
+    { media: "(prefers-color-scheme: light)", color: "#f6f4ea" },
+  ],
 };
 
 export default function RootLayout({
@@ -25,14 +34,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
+    <html lang="en" className="h-full" suppressHydrationWarning>
       <body className="min-h-full flex flex-col">
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{if(localStorage.getItem("theme")==="light")document.documentElement.classList.add("light")}catch(e){}`,
+            __html: `try{var t=localStorage.getItem("theme");if(t==="light"||(!t&&matchMedia("(prefers-color-scheme: light)").matches))document.documentElement.classList.add("light")}catch(e){}`,
           }}
         />
         <ThemeProvider>{children}</ThemeProvider>

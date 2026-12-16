@@ -1,70 +1,102 @@
 @import "tailwindcss";
+@import "@fontsource-variable/hanken-grotesk/index.css";
+@import "@fontsource-variable/bodoni-moda/opsz.css";
+@import "@fontsource/azeret-mono/latin-400.css";
+@import "@fontsource/azeret-mono/latin-500.css";
 
 /*
-  Cinematic 60-30-10 palette (Pantone), WCAG AA verified per theme.
+  Palette: Sanzo Wada, A Dictionary of Colour Combinations (1918), no. 140
+  (FA9442 orange / 008AA1 teal / 1B3644 deep teal), the "dusk" grade of
+  gerymefernando.com, with its cream ink F5F5B8 toned for long reading.
+  Contrast measured (worst surface): dark ink 10.6:1, muted 4.8:1, accent 5.5:1;
+  light ink 10.7:1, muted 4.7:1, accent 4.7:1.
 
-  Dark (default):
-    60% base    Pantone Black 6 C       #101820
-    30% surface Pantone 433 C           #1D252D
-    10% accent  Pantone 3395 C          #00C389 (6.8:1 on surface)
-    ink Cool Gray 1 C #D9D9D6 (11.0:1) · muted Cool Gray 7 C #97999B (5.4:1)
-    neg 178 C #FF585D (5.0:1) · info 279 C #418FDE (4.6:1) · warn 1235 C #FFB81C (9.0:1)
-    edge 432 C #333F48
-
-  Light:
-    60% base    Cool Gray 1 C tint      #EFEFED
-    30% surface White                   #FFFFFF
-    10% accent  Pantone 341 C           #007A53 (5.4:1 on white)
-    ink Black 6 C #101820 (17.9:1) · muted Cool Gray 10 C #63666A (5.8:1)
-    neg 1797 C #CB333B (5.2:1) · info 2935 C #0057B8 (6.9:1) · warn 1255 C #AD841F (3.4:1, charts only)
-    edge Cool Gray 4 C #BBBCBC
+  Dark: surfaces get lighter toward the viewer (page < card < raised).
 */
 :root {
-  --base: #101820;
-  --surface: #1d252d;
-  --edge: #333f48;
-  --ink: #d9d9d6;
-  --ink-muted: #97999b;
-  --accent: #00c389;
-  --neg: #ff585d;
-  --info: #418fde;
-  --warn: #ffb81c;
+  --base: #0e1c24;
+  --surface: #152a35;
+  --raised: #1d3846;
+  --edge: rgb(243 239 214 / 0.12);
+  --ink: #f3efd6;
+  --ink-2: #b8c2b9;
+  --ink-muted: #93a5a6;
+  --accent: #fa9442;
+  --teal: #4fb8c8;
+  --neg: #e0806f;
+  color-scheme: dark;
 }
 
 html.light {
-  --base: #efefed;
-  --surface: #ffffff;
-  --edge: #bbbcbc;
-  --ink: #101820;
-  --ink-muted: #63666a;
-  --accent: #007a53;
-  --neg: #cb333b;
-  --info: #0057b8;
-  --warn: #ad841f;
+  --base: #f6f4ea;
+  --surface: #fffdf6;
+  --raised: #efecdf;
+  --edge: rgb(27 54 68 / 0.14);
+  --ink: #1b3644;
+  --ink-2: #3e5664;
+  --ink-muted: #566c78;
+  --accent: #a8500c;
+  --teal: #00727f;
+  --neg: #a63f2c;
+  color-scheme: light;
 }
 
 @theme inline {
   --color-base: var(--base);
   --color-surface: var(--surface);
+  --color-raised: var(--raised);
   --color-edge: var(--edge);
   --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
   --color-ink-muted: var(--ink-muted);
   --color-accent: var(--accent);
+  --color-teal: var(--teal);
   --color-neg: var(--neg);
-  --color-info: var(--info);
-  --color-warn: var(--warn);
-  --color-background: var(--base);
-  --color-foreground: var(--ink);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: "Hanken Grotesk Variable", system-ui, sans-serif;
+  --font-mono: "Azeret Mono", ui-monospace, monospace;
+  --font-display: "Bodoni Moda Variable", "Times New Roman", serif;
 }
 
 body {
   background: var(--base);
   color: var(--ink);
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Figures read like a timing sheet: fixed-width digits, zero never mistaken for O. */
+.figure {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums slashed-zero;
+  letter-spacing: -0.02em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
 }
 
 ::selection {
-  background: color-mix(in srgb, var(--accent) 30%, transparent);
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+select {
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--ink-muted) 50%), linear-gradient(135deg, var(--ink-muted) 50%, transparent 50%);
+  background-position: calc(100% - 17px) 55%, calc(100% - 12px) 55%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+}
+
+/* No colour transition while the theme swaps, so nothing fades through the wrong colour. */
+.theme-switching * {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
 }

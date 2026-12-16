@@ -45,29 +45,33 @@ export function ChampionshipBattle({ data }: { data: Dataset }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [battle, mode]);
 
-  const tabCls = (active: boolean) =>
-    `px-3 py-1 text-xs rounded-lg border transition-colors cursor-pointer ${
-      active ? "border-accent text-accent" : "border-edge text-ink-muted hover:text-ink hover:border-ink-muted"
-    }`;
+  const seg = (active: boolean) =>
+    `h-11 px-4 text-sm transition-colors cursor-pointer ${active ? "bg-raised text-ink" : "text-ink-2 hover:text-ink"}`;
 
   return (
-    <div className="rounded-xl border border-edge/50 bg-surface p-3 sm:p-4 flex flex-col gap-3">
-      <div className="flex flex-wrap items-start justify-between gap-2">
+    <section className="rounded-2xl bg-surface p-5 sm:p-6 flex flex-col gap-5">
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
         <div>
-          <h3 className="text-sm font-semibold text-ink">Championship Battle</h3>
-          <p className="text-xs text-ink-muted mt-0.5">
-            Cumulative points by round for the season&apos;s top {mode === "drivers" ? "drivers" : "constructors"}
+          <h2 className="text-base font-medium text-ink">Title fight, round by round</h2>
+          <p className="text-sm text-ink-muted mt-1">
+            Cumulative points for the season&apos;s top {mode === "drivers" ? "drivers" : "constructors"}. Whole seasons; the filters above don&apos;t apply.
           </p>
         </div>
-        <div className="flex gap-2 items-center">
-          <button className={tabCls(mode === "drivers")} onClick={() => setMode("drivers")}>
-            Drivers
-          </button>
-          <button className={tabCls(mode === "constructors")} onClick={() => setMode("constructors")}>
-            Constructors
-          </button>
+        <div className="flex flex-wrap gap-2 items-center">
+          <div role="group" aria-label="Championship" className="flex rounded-full border border-edge overflow-hidden">
+            <button type="button" aria-pressed={mode === "drivers"} className={seg(mode === "drivers")} onClick={() => setMode("drivers")}>
+              Drivers
+            </button>
+            <button type="button" aria-pressed={mode === "constructors"} className={seg(mode === "constructors")} onClick={() => setMode("constructors")}>
+              Constructors
+            </button>
+          </div>
+          <label className="sr-only" htmlFor="battle-season">
+            Season
+          </label>
           <select
-            className="bg-surface border border-edge rounded-lg px-2.5 py-1 text-xs text-ink outline-none focus:border-accent hover:border-ink-muted transition-colors cursor-pointer"
+            id="battle-season"
+            className="h-11 bg-raised rounded-full pl-4 pr-9 text-sm text-ink figure cursor-pointer"
             value={year}
             onChange={(e) => setYear(Number(e.target.value))}
           >
@@ -80,50 +84,59 @@ export function ChampionshipBattle({ data }: { data: Dataset }) {
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2 text-xs">
-        <span className="px-2.5 py-1 rounded-lg bg-base text-ink">
-          🏆 <span className="font-semibold text-accent">{stats.champion}</span>
-        </span>
-        <span className="px-2.5 py-1 rounded-lg bg-base text-ink-muted">
-          Final margin <span className="text-ink font-medium tabular-nums">{stats.margin} pts</span>
-        </span>
-        <span className="px-2.5 py-1 rounded-lg bg-base text-ink-muted">
-          Lead changes <span className="text-ink font-medium tabular-nums">{stats.leadChanges}</span>
-        </span>
-      </div>
+      <dl className="grid grid-cols-3 gap-4 border-y border-edge py-3">
+        <div className="min-w-0">
+          <dt className="text-xs text-ink-muted">Champion</dt>
+          <dd className="text-sm text-accent font-medium truncate">{stats.champion}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-ink-muted">Final margin</dt>
+          <dd className="figure text-sm text-ink">{stats.margin} pts</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-ink-muted">Lead changes</dt>
+          <dd className="figure text-sm text-ink">{stats.leadChanges}</dd>
+        </div>
+      </dl>
 
-      <div className="h-72">
+      <div className="h-80">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={chartData} margin={{ top: 5, right: 5, bottom: 0, left: -15 }}>
             <CartesianGrid stroke={c.grid} vertical={false} />
-            <XAxis dataKey="round" stroke={c.axis} fontSize={11} tickLine={false} axisLine={{ stroke: c.grid }} />
-            <YAxis stroke={c.axis} fontSize={11} tickLine={false} axisLine={{ stroke: c.grid }} domain={[0, "auto"]} />
+            <XAxis dataKey="round" stroke={c.axis} fontSize={12} fontFamily="var(--font-mono)" tickLine={false} axisLine={false} />
+            <YAxis stroke={c.axis} fontSize={12} fontFamily="var(--font-mono)" tickLine={false} axisLine={false} domain={[0, "auto"]} />
             <Tooltip
               contentStyle={c.tooltip}
               labelFormatter={(l, payload) => `Round ${l} · ${payload?.[0]?.payload?.race ?? ""}`}
               formatter={(v, name) => [Number(v).toLocaleString(), name]}
               itemSorter={(item) => -Number(item.value ?? 0)}
             />
-            <Legend formatter={(v) => <span style={{ color: c.axis, fontSize: 11 }}>{v}</span>} />
+            <Legend formatter={(v) => <span style={{ color: c.axis, fontSize: 13 }}>{v}</span>} />
             {series.map((s, k) => (
               <Line
                 key={s.i}
                 type="monotone"
                 dataKey={nameOf(s.i)}
                 stroke={c.series[k % c.series.length]}
-                strokeWidth={k === 0 ? 2.5 : 1.8}
+                strokeWidth={k === 0 ? 2.5 : 1.6}
                 dot={false}
               />
             ))}
           </LineChart>
         </ResponsiveContainer>
       </div>
-      <p className="text-xs leading-relaxed text-ink-muted border-t border-edge/50 pt-2.5">
-        <span className="font-medium text-ink-muted">What it&apos;s for: </span>
-        The title fight, round by round. Converging lines mean a close season; an early separation means dominance.
-        Lead changes count how often the championship lead swapped hands — the 2021 drivers&apos; fight or 2007&apos;s
-        three-way battle make great examples. This panel shows complete seasons and ignores the filters above.
-      </p>
-    </div>
+      <details className="group border-t border-edge pt-1">
+        <summary className="flex min-h-11 items-center cursor-pointer list-none text-sm text-ink-2 hover:text-ink [&::-webkit-details-marker]:hidden">
+          <span aria-hidden="true" className="mr-2 inline-block transition-transform group-open:rotate-90">
+            ›
+          </span>
+          How to read this
+        </summary>
+        <p className="pb-1 text-sm leading-relaxed text-ink-2">
+          Lines that stay together mean a close season; an early split means dominance. Lead changes count how often the
+          championship lead swapped hands: try the 2021 drivers&apos; fight or 2007&apos;s three-way finish.
+        </p>
+      </details>
+    </section>
   );
 }

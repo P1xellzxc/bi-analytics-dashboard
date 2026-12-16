@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="F1 Analytics by Geryme Fernando">
+  <!-- The ring mark of gerymefernando.com in Sanzo Wada no. 140 (dusk): #1B3644, #F5F5B8, #FA9442 -->
+  <rect width="48" height="48" rx="10" fill="#1B3644"/>
+  <g fill="none" stroke="#F5F5B8" stroke-width="1.7" stroke-linecap="round">
+    <path d="M24 7.5 A16.5 16.5 0 1 1 11.6 13.1"/>
+    <path d="M24 14 A10 10 0 1 0 31.6 30.4"/>
+  </g>
+  <circle cx="24" cy="24" r="1.9" fill="#FA9442"/>
+</svg>
