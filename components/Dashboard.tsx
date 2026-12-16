@@ -66,13 +66,17 @@ export function Dashboard() {
   }, [data]);
 
   const filtered = useMemo(() => (data && filters ? applyFilters(data, filters) : []), [data, filters]);
-  const kpis = useMemo(() => computeKpis(filtered), [filtered]);
+  const kpis = useMemo(() => {
+    const k = computeKpis(filtered);
+    if (data) k.seasons = new Set(filtered.map((r) => data.races[r[0]][RACE.year])).size;
+    return k;
+  }, [filtered, data]);
   const trends = useMemo(() => (data ? seasonTrends(filtered, data) : []), [filtered, data]);
   const gridStats = useMemo(() => gridToFinish(filtered), [filtered]);
   const distribution = useMemo(() => finishDistribution(filtered), [filtered]);
   const driverStandings = useMemo(() => (data ? standings(filtered, data, "driver") : []), [filtered, data]);
   const constructorStandings = useMemo(() => (data ? standings(filtered, data, "constructor") : []), [filtered, data]);
-  const dominance = useMemo(() => (data ? eraDominance(filtered, data) : { seasons: [], names: [] }), [filtered, data]);
+  const dominance = useMemo(() => (data ? eraDominance(filtered, data) : { seasons: [], names: [], leaders: [] }), [filtered, data]);
   const topComebacks = useMemo(() => (data ? comebacks(filtered, data) : []), [filtered, data]);
   const share = useMemo(() => (data && filters ? pointShare(filtered, data, filters.session) : []), [filtered, data, filters]);
 
@@ -96,7 +100,7 @@ export function Dashboard() {
   if (!data || !filters) {
     return (
       <div className="flex-1 flex items-center justify-center text-sm text-ink-muted" role="status">
-        Loading 75 seasons of race data…
+        Loading every season since 1950…
       </div>
     );
   }
@@ -115,27 +119,27 @@ export function Dashboard() {
   const known = (kpis.mechPct ?? 0) + (kpis.incidentPct ?? 0) > 0;
   const dnfSub = !known && (kpis.unknownPct ?? 0) > 0
     ? "Cause not published from 2025"
-    : `Mechanical ${fmtPct(kpis.mechPct)} · incident ${fmtPct(kpis.incidentPct)}${(kpis.unknownPct ?? 0) > 0 ? ` · unknown ${fmtPct(kpis.unknownPct)}` : ""}`;
+    : `Mechanical ${fmtPct(kpis.mechPct)}, incident ${fmtPct(kpis.incidentPct)}${(kpis.unknownPct ?? 0) > 0 ? `, unknown ${fmtPct(kpis.unknownPct)}` : ""}`;
   const kpiItems: Kpi[] = entityMode
     ? [
         { label: "Grand Prix wins", value: kpis.wins.toLocaleString(), sub: `${fmtPct(kpis.winPct)} of ${kpis.races.toLocaleString()} races entered`, accent: true },
-        { label: "Podiums", value: kpis.podiums.toLocaleString(), sub: `${fmtPct(kpis.podiumPct)} · ${kpis.poles} poles · ${kpis.lapsLed.toLocaleString()} laps led` },
+        { label: "Podiums", value: kpis.podiums.toLocaleString(), sub: `${fmtPct(kpis.podiumPct)} of starts, ${kpis.poles} poles, ${kpis.lapsLed.toLocaleString()} laps led` },
         { label: "Points per race", value: fmtNum(kpis.pointsPerEntry, 2), sub: kpis.mechPct ? `${fmtNum(kpis.pointsPerEntryExclMech, 2)} without mechanical retirements` : "Sprint points included" },
         { label: "Qualifying gap to teammate", value: gap === null ? "—" : `${gap <= 0 ? "" : "+"}${(gap / 1000).toFixed(3)}s`, sub: "Average, 1994 onward; minus is faster" },
         { label: "Places gained per race", value: kpis.posGained === null ? "—" : (kpis.posGained > 0 ? "+" : "") + kpis.posGained.toFixed(2), sub: `Grid ${fmtNum(kpis.avgGrid)} to finish ${fmtNum(kpis.avgFinish)}` },
         { label: "Retirements", value: fmtPct(kpis.dnfPct), sub: dnfSub },
       ]
     : [
-        { label: "Grands Prix", value: kpis.races.toLocaleString(), sub: `${kpis.entries.toLocaleString()} starts and entries` },
+        { label: "Grands Prix", value: kpis.races.toLocaleString(), sub: `Across ${kpis.seasons} ${kpis.seasons === 1 ? "season" : "seasons"}` },
         { label: "Different winners", value: kpis.uniqueWinners.toLocaleString(), sub: "Grand Prix winners; fewer means one team ruled", accent: true },
         { label: "Retirements", value: fmtPct(kpis.dnfPct), sub: dnfSub },
         { label: "Wins from pole", value: fmtPct(kpis.poleWinConversion), sub: "Share of Grand Prix wins started from P1" },
-        { label: "Pit-lane time", value: kpis.avgPitMs === null ? "—" : `${(kpis.avgPitMs / 1000).toFixed(2)}s`, sub: "Per stop, 2011 onward" },
+        { label: "Drivers", value: kpis.drivers.toLocaleString(), sub: `For ${kpis.constructors.toLocaleString()} constructors` },
         { label: "Finishers per race", value: fmtNum(kpis.avgFinishersPerRace), sub: "Cars classified" },
       ];
 
   return (
-    <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 xl:px-8 pt-6 sm:pt-10 pb-8 flex flex-col gap-4 sm:gap-5">
+    <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 xl:px-8 pt-6 sm:pt-10 pb-8 flex flex-col gap-4 sm:gap-6">
       <header className="pb-2">
         <div className="flex items-center justify-between gap-4">
           <a href="https://gerymefernando.com/work" className="inline-flex items-center gap-2 min-h-11 text-sm text-ink-2 hover:text-ink">
@@ -152,13 +156,12 @@ export function Dashboard() {
           <span className="font-mono text-[0.78em] tracking-[-0.04em] mr-[0.08em]">F1</span> Analytics
         </h1>
         <p className="text-base text-ink-2 mt-3 max-w-[52ch] text-pretty">
-          Every World Championship race from {seasons[0]} to {seasons[seasons.length - 1]}:{" "}
-          <span className="figure text-ink">{data.races.length.toLocaleString()}</span> Grands Prix, updated after the{" "}
-          {data.last.year} {data.last.name.replace(" Grand Prix", " GP")} ({updated}).
+          Every World Championship race from {seasons[0]} to {seasons[seasons.length - 1]}, updated after the {data.last.year}{" "}
+          {data.last.name.replace(" Grand Prix", " GP")} ({updated}).
         </p>
       </header>
 
-      <div className="md:sticky md:top-0 md:z-30 md:-mx-6 md:px-6 xl:-mx-8 xl:px-8 md:py-3 md:-my-3 md:bg-base">
+      <div className="md:sticky md:top-3 md:z-30">
         <FilterBar
           filters={filters}
           setFilters={setFilters}
@@ -169,31 +172,33 @@ export function Dashboard() {
         />
       </div>
 
-      <div>
-        {entityName && (
-          <p className="text-sm text-ink-2 mb-2">
-            Showing <span className="text-accent">{entityName}</span>
-            {filters.driver !== null && `, ${data.drivers[filters.driver].nationality}`}
-            {filters.driver === null && filters.team !== null && `, ${data.constructors[filters.team].nationality}`}
-          </p>
+      {entityName && (
+        <p className="text-sm text-ink-2 -mb-1">
+          Showing <span className="text-accent">{entityName}</span>
+          {filters.driver !== null && `, ${data.drivers[filters.driver].nationality}`}
+          {filters.driver === null && filters.team !== null && `, ${data.constructors[filters.team].nationality}`}
+        </p>
+      )}
+
+      {/* Bento: tile size follows the priority list. Headline numbers and the main chart lead;
+          supporting charts sit in a row of three widths; the title fight and climbs pair below. */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
+        <div className="lg:col-span-4">
+          <KpiStrip items={kpiItems} />
+        </div>
+        {entityMode ? (
+          <PointShareChart data={share} entityName={entityName} className="lg:col-span-8 lg:row-span-2" height="h-72 sm:h-80 lg:h-auto lg:flex-1 lg:min-h-80" />
+        ) : (
+          <EraDominanceChart data={dominance} className="lg:col-span-8 lg:row-span-2" height="h-80 sm:h-96 lg:h-auto lg:flex-1 lg:min-h-96" />
         )}
-        <KpiStrip items={kpiItems} />
-      </div>
-
-      {entityMode ? <PointShareChart data={share} entityName={entityName} /> : <EraDominanceChart data={dominance} />}
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
-        <ReliabilityChart data={trends} />
-        <FinishDistributionChart data={distribution} />
-        <GridToFinishChart data={gridStats} />
-        <PitStopChart data={trends} />
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 sm:gap-5">
-        <div className="lg:col-span-3">
+        <PitStopChart data={trends} className="lg:col-span-4" height="h-44 sm:h-48 lg:h-auto lg:flex-1 lg:min-h-44" />
+        <ReliabilityChart data={trends} className="lg:col-span-5" />
+        <GridToFinishChart data={gridStats} className="lg:col-span-4" />
+        <FinishDistributionChart data={distribution} className="lg:col-span-3" />
+        <div className="lg:col-span-7">
           <ChampionshipBattle data={data} />
         </div>
-        <div className="lg:col-span-2">
+        <div className="lg:col-span-5">
           <ComebackTable rows={topComebacks} />
         </div>
       </div>

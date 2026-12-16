@@ -49,7 +49,7 @@ export function ChampionshipBattle({ data }: { data: Dataset }) {
     `h-11 px-4 text-sm transition-colors cursor-pointer ${active ? "bg-raised text-ink" : "text-ink-2 hover:text-ink"}`;
 
   return (
-    <section className="rounded-2xl bg-surface p-5 sm:p-6 flex flex-col gap-5">
+    <section className="glass p-5 sm:p-6 flex flex-col gap-5 h-full">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
         <div>
           <h2 className="text-base font-medium text-ink">Title fight, round by round</h2>
@@ -107,7 +107,7 @@ export function ChampionshipBattle({ data }: { data: Dataset }) {
             <YAxis stroke={c.axis} fontSize={12} fontFamily="var(--font-mono)" tickLine={false} axisLine={false} domain={[0, "auto"]} />
             <Tooltip
               contentStyle={c.tooltip}
-              labelFormatter={(l, payload) => `Round ${l} · ${payload?.[0]?.payload?.race ?? ""}`}
+              labelFormatter={(l, payload) => `Round ${l}, ${payload?.[0]?.payload?.race ?? ""}`}
               formatter={(v, name) => [Number(v).toLocaleString(), name]}
               itemSorter={(item) => -Number(item.value ?? 0)}
             />

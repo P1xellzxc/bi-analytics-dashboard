@@ -73,6 +73,9 @@ export interface Kpis {
   poleWinConversion: number | null; // % of races won from pole (league view)
   avgFinishersPerRace: number | null;
   uniqueWinners: number;
+  drivers: number; // different drivers who started
+  constructors: number;
+  seasons: number;
 }
 
 export function computeKpis(rows: ResultRow[]): Kpis {
@@ -99,11 +102,15 @@ export function computeKpis(rows: ResultRow[]): Kpis {
   let tmGapN = 0;
   const raceIds = new Set<number>();
   const winners = new Set<number>();
+  const driverSet = new Set<number>();
+  const conSet = new Set<number>();
 
   for (const r of rows) points += r[R.points]; // sprint points count toward the championship
   const main = raceRows(rows);
   for (const r of main) {
     raceIds.add(r[R.race]);
+    driverSet.add(r[R.driver]);
+    conSet.add(r[R.constructor]);
     const pos = r[R.pos];
     if (pos === 1) {
       wins++;
@@ -171,6 +178,9 @@ export function computeKpis(rows: ResultRow[]): Kpis {
     poleWinConversion: pct(poleWins, wins),
     avgFinishersPerRace: avg(finished, raceIds.size),
     uniqueWinners: winners.size,
+    drivers: driverSet.size,
+    constructors: conSet.size,
+    seasons: 0, // set by the caller, which has the race table
   };
 }
 
@@ -295,12 +305,19 @@ export function standings(rows: ResultRow[], data: Dataset, by: "driver" | "cons
   }));
 }
 
+export interface SeasonLeader {
+  season: number;
+  name: string;
+  wins: number;
+  races: number; // Grands Prix won by anyone in the filtered set
+}
+
 /** Win share by constructor by season (top N + Other), for a 100% stacked area. */
 export function eraDominance(
   rows: ResultRow[],
   data: Dataset,
   topN = 6,
-): { seasons: Record<string, number | string>[]; names: string[] } {
+): { seasons: Record<string, number | string>[]; names: string[]; leaders: SeasonLeader[] } {
   const winsByCon = new Map<number, number>();
   const bySeason = new Map<number, Map<number, number>>(); // year -> conIdx -> wins
   for (const r of rows) {
@@ -331,7 +348,15 @@ export function eraDominance(
       row["Other"] = Math.max(0, 100 - covered);
       return row;
     });
-  return { seasons, names: [...names, "Other"] };
+  // Each season's top constructor, for the chart's one-line answer.
+  const leaders: SeasonLeader[] = [...bySeason.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([season, m]) => {
+      const total = [...m.values()].reduce((s, v) => s + v, 0);
+      const [ci, wins] = [...m.entries()].sort((a, b) => b[1] - a[1])[0];
+      return { season, name: data.constructors[ci].name, wins, races: total };
+    });
+  return { seasons, names: [...names, "Other"], leaders };
 }
 
 export interface Comeback {

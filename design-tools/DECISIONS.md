@@ -10,7 +10,7 @@ Priority list: title and data-as-of line → season/driver/constructor filters �
 Product: an F1 results explorer by Geryme Fernando · Character: precise like a timing sheet, archival, calm · World: the printed race classification and the pit wall at dusk · Moments: the KPI timing strip and the main chart · Signature: the ring mark from gerymefernando.com and mono timing figures (Azeret Mono, tabular, slashed zero)
 
 ## System
-Language: Swiss, carrying the portfolio's type — signature: one hairline-divided KPI strip, figures in mono · Palette: Sanzo Wada no. 140 dusk. Dark: base #0e1c24, surface #152a35, raised #1d3846, ink #f3efd6, ink-2 #b8c2b9, muted #93a5a6, accent #fa9442, teal #4fb8c8. Light: base #f6f4ea, surface #fffdf6, raised #efecdf, ink #1b3644, ink-2 #3e5664, muted #566c78, accent #a8500c, teal #00727f · Type: Bodoni Moda (title, opsz 11), Hanken Grotesk (text, 12/14/16), Azeret Mono (figures and the "F1" of the title) · Tokens: `app/globals.css`, chart colours in `components/theme.tsx`
+Language: Bento (intentional: tile size follows the priority list) in matte glass, carrying the portfolio's type — signature: hairline-divided KPI tile, figures in mono, floating frosted tiles over a quiet dusk wash with faint contour rings · Palette: Sanzo Wada no. 140 dusk. Dark: base #0e1c24, surface #152a35, raised #1d3846, ink #f3efd6, ink-2 #b8c2b9, muted #93a5a6, accent #fa9442, teal #4fb8c8. Light: base #f6f4ea, surface #fffdf6, raised #efecdf, ink #1b3644, ink-2 #3e5664, muted #566c78, accent #a8500c, teal #00727f · Type: Bodoni Moda (title, opsz 11), Hanken Grotesk (text, 12/14/16), Azeret Mono (figures and the "F1" of the title) · Tokens: `app/globals.css`, chart colours in `components/theme.tsx`
 
 ## Decisions
 | Date | Class | Decision | Chosen | Rejected (why) | Evidence | Confidence |
@@ -28,8 +28,15 @@ Language: Swiss, carrying the portfolio's type — signature: one hairline-divid
 | 2026-12-16 | D2 | Grid to finish | Dashed "finish where you started" line; empty slots kept so the axis stays even | Bars alone | render | medium |
 | 2026-12-16 | D2 | Pit-lane axis | Starts near the data | Zero baseline (flattened a 3 s range into a straight line) | render | medium |
 | 2026-12-16 | D2 | Biggest climbs | Leave out the 1950–1960 Indianapolis 500 | Keep (9 of the top 10 were Indy 500 climbs from 33-car fields) | data | medium |
+| 2026-12-16 | D1 | Layout | Bento on a 12-column grid: KPI tile (4) + main chart (8, two rows tall), pit-lane (4); retirements 5 / grid 4 / finishes 3; title fight 7 / climbs 5; table full width | One column of equal cards | user request; render 1440 and 390 | high |
+| 2026-12-16 | D1 | Material | Matte glass: surface at 74% (dark) / 66% (light), blur 22px, lit top edge, sheen from upper left, solid fallback without backdrop-filter | Clear glass (text over busy backdrop) | measured: contrast.py on glass blended over the brightest wash, lowest muted 5.58:1 dark, 5.12:1 light | high |
+| 2026-12-16 | D2 | Floating | Three-layer tinted shadow (contact, mid, wide ambient), 24px gaps | Single heavy grey shadow (tell) | user request; render | medium |
+| 2026-12-16 | D1 | Chart headlines | Each chart leads with a one-line answer computed from the data on screen; title becomes a small label | Static titles only (reader has to work out the answer) | user request: glanceable | high |
+| 2026-12-16 | D2 | Encodings | Grid bars teal when the slot gains places, grey when it loses; finish shares labelled on the bars, no y axis; quickest pit season in orange | One colour per chart with an axis to read | render | medium |
+| 2026-12-16 | D2 | Redundancy | Header drops the race count (KPI tile shows it); pit-lane KPI replaced by drivers/constructors (pit chart sits beside it); filter count says "results, sprints included" | Same figure two or three times on one screen | review | high |
 
 ## Overrides by the user
+- 2026-12-16: bento layout in matte, floating glass (user's pick, overrides the 2026-12-17 single-strip Swiss layout).
 - 2026-12-17: retirements without a published cause are labelled automatically rather than hand-tagged (user's pick).
 
 ## Open
