@@ -246,18 +246,19 @@ export interface StandingRow {
   pointsPerEntry: number;
   avgFinish: number | null;
   dnfPct: number | null;
-  lapsLed: number;
+  lapsLed: number; // from 1996 (lap-by-lap data)
+  fastestLaps: number; // from 2004 (fastest-lap rank)
 }
 
 export function standings(rows: ResultRow[], data: Dataset, by: "driver" | "constructor"): StandingRow[] {
   const key = by === "driver" ? R.driver : R.constructor;
   const sprintOnly = rows.every((r) => r[R.sprint] === 1);
-  const acc = new Map<number, { n: number; wins: number; pod: number; poles: number; pts: number; finSum: number; finN: number; dnf: number; led: number }>();
+  const acc = new Map<number, { n: number; wins: number; pod: number; poles: number; pts: number; finSum: number; finN: number; dnf: number; led: number; fl: number }>();
   for (const r of rows) {
     const id = r[key];
     let a = acc.get(id);
     if (!a) {
-      a = { n: 0, wins: 0, pod: 0, poles: 0, pts: 0, finSum: 0, finN: 0, dnf: 0, led: 0 };
+      a = { n: 0, wins: 0, pod: 0, poles: 0, pts: 0, finSum: 0, finN: 0, dnf: 0, led: 0, fl: 0 };
       acc.set(id, a);
     }
     a.pts += r[R.points];
@@ -275,6 +276,7 @@ export function standings(rows: ResultRow[], data: Dataset, by: "driver" | "cons
     }
     if (r[R.status] === 1 || r[R.status] === 2 || r[R.status] === 5) a.dnf++;
     a.led += r[R.lapsLed];
+    a.fl += r[R.fastestLap];
   }
   return [...acc.entries()].filter(([, a]) => a.n > 0).map(([idx, a]) => ({
     idx,
@@ -289,6 +291,7 @@ export function standings(rows: ResultRow[], data: Dataset, by: "driver" | "cons
     avgFinish: avg(a.finSum, a.finN),
     dnfPct: pct(a.dnf, a.n),
     lapsLed: a.led,
+    fastestLaps: a.fl,
   }));
 }
 
