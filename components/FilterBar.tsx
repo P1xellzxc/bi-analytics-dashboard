@@ -64,7 +64,7 @@ export function FilterBar({ filters, setFilters, data, seasons, entryCount, tota
   const [more, setMore] = useState(extraActive > 0);
 
   return (
-    <div className="rounded-2xl bg-surface p-4 sm:p-5">
+    <div className="glass p-4 sm:p-5">
       <div className="grid grid-cols-2 sm:grid-cols-[repeat(2,minmax(0,7rem))_repeat(2,minmax(0,15rem))_1fr] gap-3 items-end">
         <Field label="From season">
           <select
@@ -216,8 +216,8 @@ export function FilterBar({ filters, setFilters, data, seasons, entryCount, tota
       )}
 
       <p className="mt-3 text-xs text-ink-muted">
-        <span className="figure">{entryCount.toLocaleString()}</span> of <span className="figure">{totalCount.toLocaleString()}</span> race entries
-        match
+        <span className="figure">{entryCount.toLocaleString()}</span> of <span className="figure">{totalCount.toLocaleString()}</span> results
+        match, sprints included
       </p>
     </div>
   );

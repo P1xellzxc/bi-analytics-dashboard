@@ -24,6 +24,17 @@
   --accent: #fa9442;
   --teal: #4fb8c8;
   --neg: #e0806f;
+  /* Matte glass: tinted, mostly opaque so text contrast holds over any backdrop */
+  --glass: rgb(21 42 53 / 0.74);
+  --glass-solid: #152a35;
+  --glass-edge: rgb(243 239 214 / 0.10);
+  --glass-hi: rgb(243 239 214 / 0.10);
+  --glass-sheen: rgb(243 239 214 / 0.045);
+  --glass-shadow: rgb(3 10 14 / 0.7);
+  --glass-contact: rgb(3 10 14 / 0.35);
+  --wash-a: rgb(79 184 200 / 0.16);
+  --wash-b: rgb(250 148 66 / 0.08);
+  --contour: rgb(243 239 214 / 0.035);
   color-scheme: dark;
 }
 
@@ -38,12 +49,23 @@ html.light {
   --accent: #a8500c;
   --teal: #00727f;
   --neg: #a63f2c;
+  --glass: rgb(255 253 246 / 0.66);
+  --glass-solid: #fffdf6;
+  --glass-edge: rgb(27 54 68 / 0.09);
+  --glass-hi: rgb(255 255 255 / 0.95);
+  --glass-sheen: rgb(255 255 255 / 0.45);
+  --glass-shadow: rgb(27 54 68 / 0.22);
+  --glass-contact: rgb(27 54 68 / 0.08);
+  --wash-a: rgb(0 138 161 / 0.12);
+  --wash-b: rgb(250 148 66 / 0.12);
+  --contour: rgb(27 54 68 / 0.05);
   color-scheme: light;
 }
 
 @theme inline {
   --color-base: var(--base);
   --color-surface: var(--surface);
+  --color-glass: var(--glass);
   --color-raised: var(--raised);
   --color-edge: var(--edge);
   --color-ink: var(--ink);
@@ -58,10 +80,70 @@ html.light {
 }
 
 body {
+  /* One quiet layer behind the glass: two broad tonal washes from the Wada pair */
   background: var(--base);
   color: var(--ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+}
+
+/* The washes sit on their own fixed layer (iOS ignores background-attachment: fixed). */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background:
+    radial-gradient(1100px 720px at 100% -8%, var(--wash-a), transparent 65%),
+    radial-gradient(900px 700px at -8% 60%, var(--wash-b), transparent 65%),
+    radial-gradient(1000px 760px at 70% 115%, var(--wash-a), transparent 60%);
+}
+
+/* Contour rings, like a circuit's racing-line offsets, visible only between tiles */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: repeating-radial-gradient(circle at 82% 12%, transparent 0 38px, var(--contour) 38px 39px);
+  mask-image: radial-gradient(1200px 900px at 82% 12%, #000 20%, transparent 75%);
+}
+
+/*
+  Bento tile in matte glass: frosted blur over the wash, a lit top edge and a
+  soft sheen falling from the upper left, tinted shadow (never grey on colour).
+*/
+.glass {
+  position: relative;
+  isolation: isolate;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  backdrop-filter: blur(22px) saturate(150%);
+  border: 1px solid var(--glass-edge);
+  border-radius: 24px;
+  /* Floating: lit top edge, a tight contact shadow, then a wide ambient one
+     that falls well below the tile, so it reads as lifted off the page. */
+  box-shadow:
+    inset 0 1px 0 var(--glass-hi),
+    0 1px 2px var(--glass-contact),
+    0 12px 24px -14px var(--glass-shadow),
+    0 40px 80px -40px var(--glass-shadow);
+}
+.glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(160deg, var(--glass-sheen), transparent 42%);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass {
+    background: var(--glass-solid);
+  }
 }
 
 /* Figures read like a timing sheet: fixed-width digits, zero never mistaken for O. */

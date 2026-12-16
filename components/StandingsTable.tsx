@@ -52,14 +52,13 @@ export function StandingsTable({ drivers, constructors }: { drivers: StandingRow
     `h-11 px-4 text-sm transition-colors cursor-pointer ${active ? "bg-raised text-ink" : "text-ink-2 hover:text-ink"}`;
 
   return (
-    <section className="rounded-2xl bg-surface overflow-hidden">
+    <section className="glass overflow-hidden">
       <div className="p-5 sm:p-6 pb-4 flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
         <div>
           <h2 className="text-base font-medium text-ink">Championship table</h2>
           <p className="text-sm text-ink-muted mt-1 max-w-[60ch] text-pretty">
-            Grand Prix totals over the filters; points include sprints. Sort by any column. Points per race is fairer
-            than total points, since calendars grew from 7 races in 1950 to 24 today, but scoring changed too: compare it
-            within an era. Laps led start in 1996 and fastest laps in 2004, when the lap-by-lap records begin.
+            Grand Prix totals for the filters; points include sprints. Laps led start in 1996 and fastest laps in 2004.
+            Compare points per race within an era: calendars and scoring both changed.
           </p>
         </div>
         <div role="group" aria-label="Table" className="flex rounded-full border border-edge overflow-hidden">
@@ -73,7 +72,7 @@ export function StandingsTable({ drivers, constructors }: { drivers: StandingRow
       </div>
       <div className="overflow-x-auto max-h-[480px] overflow-y-auto" tabIndex={0} role="region" aria-label="Championship table, scrollable">
         <table className="w-full text-sm">
-          <thead className="sticky top-0 bg-surface z-10">
+          <thead className="sticky top-0 bg-glass backdrop-blur-xl z-10">
             <tr className="border-b border-edge">
               {COLS.map((c) => (
                 <th

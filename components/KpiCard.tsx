@@ -13,9 +13,10 @@ export interface Kpi {
  */
 export function KpiStrip({ items }: { items: Kpi[] }) {
   return (
-    <dl className="grid grid-cols-2 sm:grid-cols-3 xl:grid-flow-col xl:auto-cols-fr rounded-2xl bg-surface overflow-hidden">
+    <dl className="glass grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 overflow-hidden h-full">
       {items.map((k) => (
-        <div key={k.label} className="flex flex-col gap-1 p-4 sm:p-5 border-edge border-r border-b xl:border-b-0 last:border-r-0">
+        // Hairlines drawn as 1px shadows; the tile's clip trims the ones on its outer edge.
+        <div key={k.label} className="flex flex-col gap-1 p-4 sm:p-5 shadow-[1px_1px_0_0_var(--edge)]">
           <dt className="text-xs text-ink-muted">{k.label}</dt>
           <dd className={`figure text-[1.75rem] leading-tight ${k.accent ? "text-accent" : "text-ink"}`}>{k.value}</dd>
           {k.sub && <dd className="text-[13px] leading-snug text-ink-2">{k.sub}</dd>}

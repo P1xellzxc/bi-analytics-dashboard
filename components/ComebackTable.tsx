@@ -4,14 +4,14 @@ import { Comeback } from "@/lib/analytics";
 
 export function ComebackTable({ rows }: { rows: Comeback[] }) {
   return (
-    <section className="rounded-2xl bg-surface overflow-hidden flex flex-col">
+    <section className="glass overflow-hidden flex flex-col h-full">
       <div className="p-5 sm:p-6 pb-4">
         <h2 className="text-base font-medium text-ink">Biggest climbs</h2>
         <p className="text-sm text-ink-muted mt-1">Most places gained from grid to finish in one Grand Prix, for the filters above (Indianapolis 500 left out)</p>
       </div>
-      <div className="overflow-x-auto overflow-y-auto flex-1 max-h-96" tabIndex={0} role="region" aria-label="Biggest climbs, scrollable">
+      <div className="overflow-x-auto overflow-y-auto flex-1 max-h-96 lg:max-h-none lg:flex-[1_1_0px] lg:min-h-72" tabIndex={0} role="region" aria-label="Biggest climbs, scrollable">
         <table className="w-full text-sm">
-          <thead className="sticky top-0 bg-surface z-10">
+          <thead className="sticky top-0 bg-glass backdrop-blur-xl z-10">
             <tr className="border-b border-edge">
               <th className="pl-5 sm:pl-6 pr-3 py-2.5 text-xs font-normal text-ink-muted text-left">Driver</th>
               <th className="px-3 py-2.5 text-xs font-normal text-ink-muted text-left">Race</th>
