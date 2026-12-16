@@ -34,6 +34,8 @@ Language: Bento (intentional: tile size follows the priority list) in matte glas
 | 2026-12-16 | D1 | Chart headlines | Each chart leads with a one-line answer computed from the data on screen; title becomes a small label | Static titles only (reader has to work out the answer) | user request: glanceable | high |
 | 2026-12-16 | D2 | Encodings | Grid bars teal when the slot gains places, grey when it loses; finish shares labelled on the bars, no y axis; quickest pit season in orange | One colour per chart with an axis to read | render | medium |
 | 2026-12-16 | D2 | Redundancy | Header drops the race count (KPI tile shows it); pit-lane KPI replaced by drivers/constructors (pit chart sits beside it); filter count says "results, sprints included" | Same figure two or three times on one screen | review | high |
+| 2026-12-16 | D1 | Team analysis | Supertime (best quali lap % to fastest) and clean-lap race pace, season medians, from 2003 | Points or positions as a pace proxy (they mix car, driver and luck); mean gaps (one wet session skews them) | checked: 2023 Red Bull and 2026 Mercedes come out fastest, matching the champions | high |
+| 2026-12-16 | D2 | Gap axis | Reversed (0% at the top, "higher is faster"), straight segments | Smoothed curves (overshot past 0%, faster than the fastest car) | render | high |
 
 ## Overrides by the user
 - 2026-12-16: bento layout in matte, floating glass (user's pick, overrides the 2026-12-17 single-strip Swiss layout).

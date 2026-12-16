@@ -32,6 +32,19 @@ The metrics F1 performance analysts actually track, in two modes:
 
 Charts & panels: **era dominance** (win share by constructor per season) in the league view, or **share of all points scored** per season in the driver/constructor view (fair across scoring systems), reliability & attrition trend, grid slot → average finish (with a "finish where you started" line), finishing-position distribution, pit stop performance by season, a **Championship Battle** explorer (cumulative points by round for any season's top drivers or constructors, with champion / final margin / lead-changes stats — powered by the standings files), a **Biggest climbs** table (biggest grid-to-finish climbs under the current filters, leaving out the 1950–1960 Indianapolis 500s, whose 33-car oval fields would otherwise fill it), and a sortable championship table with a Drivers/Constructors toggle (races, wins, podiums, poles, laps led, fastest laps, points, pts/race, avg finish, DNF %).
 
+## Team performance
+
+How a team's performance group reads a season, for any constructor from 2003 (the first season with complete qualifying times):
+
+| View | Method |
+| --- | --- |
+| **Car pace ranking** | "Supertime": each team's best qualifying lap of the weekend as a % gap to the fastest, median over the season. Toggle to **race pace**: the team's best driver's median clean lap against the best team's (no lap 1, in- or out-laps, or laps more than 5% off the driver's own median, which drops safety cars and damage). |
+| **Against the closest rival, round by round** | Gap to the fastest car at each round for the chosen team and the next car up the ranking. |
+| **Teammate head to head** | Qualifying and race (both classified) wins, points, and the median qualifying gap in the deepest shared session. |
+| **Gap to the fastest car, every season** | The team's season median across every season since 2003, marking the years it had the fastest car. |
+
+The pace table is built in `scripts/build-data.mjs` from `qualifying.csv`, `lap_times.csv` and `pit_stops.csv` (about 5,000 team-race rows).
+
 ## Filters
 
 Season range, driver and constructor up front; behind **More filters**: session (GP / sprint) · driver · constructor · driver nationality · circuit · circuit country · result status (finished / mechanical DNF / incident DNF / cause not published / disqualified) · grid position bucket (pole, front row, top 10, P11+, pit-lane start).
