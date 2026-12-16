@@ -14,7 +14,7 @@ The metrics F1 performance analysts actually track, in two modes:
 | --- | --- |
 | **Unique winners** | Competitiveness of an era — few winners means dominance |
 | **DNF rate** (mechanical vs incident) | The engineering story: ~40% attrition in the 1950s, single digits today |
-| **Pole → win conversion** | How much qualifying decides the race vs overtaking |
+| **Wins from pole** | Share of Grand Prix wins started from grid P1: how much qualifying decides the race |
 | **Avg pit-lane time** | Operations benchmark (2011+), red-flag outliers excluded |
 | **Finishers per race** | Attrition in one number |
 
@@ -29,11 +29,13 @@ The metrics F1 performance analysts actually track, in two modes:
 | **Avg positions gained** | Race craft: grid slot vs classified finish |
 | **DNF rate** (mechanical vs incident) | Reliability vs crash-proneness |
 
-Charts & panels: **era dominance** (win share by constructor per season) in the league view, or **share of all points scored** per season in the driver/constructor view (fair across scoring systems), reliability & attrition trend, grid slot → average finish, finishing-position distribution, pit stop performance by season, a **Championship Battle** explorer (cumulative points by round for any season's top drivers or constructors, with champion / final margin / lead-changes stats — powered by the standings files), a **Biggest climbs** table (biggest grid-to-finish climbs under the current filters), and a sortable championship table with a Drivers/Constructors toggle (entries, wins, podiums, poles, points, pts/race, avg finish, DNF %).
+Charts & panels: **era dominance** (win share by constructor per season) in the league view, or **share of all points scored** per season in the driver/constructor view (fair across scoring systems), reliability & attrition trend, grid slot → average finish (with a "finish where you started" line), finishing-position distribution, pit stop performance by season, a **Championship Battle** explorer (cumulative points by round for any season's top drivers or constructors, with champion / final margin / lead-changes stats — powered by the standings files), a **Biggest climbs** table (biggest grid-to-finish climbs under the current filters, leaving out the 1950–1960 Indianapolis 500s, whose 33-car oval fields would otherwise fill it), and a sortable championship table with a Drivers/Constructors toggle (entries, wins, podiums, poles, points, pts/race, avg finish, DNF %).
 
 ## Filters
 
 Season range, driver and constructor up front; behind **More filters**: session (GP / sprint) · driver · constructor · driver nationality · circuit · circuit country · result status (finished / mechanical DNF / incident DNF / cause not published / disqualified) · grid position bucket (pole, front row, top 10, P11+, pit-lane start).
+
+Sprints add championship points but are not Grands Prix, so wins, podiums, poles, average finish, retirements and "races" count Grand Prix results only, while points include sprints (pick **Sprint only** under Session to study sprints on their own). Counting a sprint win as a win would credit Verstappen with 90 wins instead of 76.
 
 All filtering and aggregation happen client-side over a compact ~1.3 MB JSON payload, so every interaction is instant.
 

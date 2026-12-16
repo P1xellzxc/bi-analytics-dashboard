@@ -111,20 +111,25 @@ export function Dashboard() {
   const updated = new Date(`${data.last.date}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
   const gap = kpis.avgTeammateGapMs;
+  // From 2025 the source stops giving a cause, so name the split only where it is known.
+  const known = (kpis.mechPct ?? 0) + (kpis.incidentPct ?? 0) > 0;
+  const dnfSub = !known && (kpis.unknownPct ?? 0) > 0
+    ? "Cause not published from 2025"
+    : `Mechanical ${fmtPct(kpis.mechPct)} · incident ${fmtPct(kpis.incidentPct)}${(kpis.unknownPct ?? 0) > 0 ? ` · unknown ${fmtPct(kpis.unknownPct)}` : ""}`;
   const kpiItems: Kpi[] = entityMode
     ? [
-        { label: "Wins", value: kpis.wins.toLocaleString(), sub: `${fmtPct(kpis.winPct)} of races entered`, accent: true },
+        { label: "Grand Prix wins", value: kpis.wins.toLocaleString(), sub: `${fmtPct(kpis.winPct)} of ${kpis.races.toLocaleString()} races entered`, accent: true },
         { label: "Podiums", value: kpis.podiums.toLocaleString(), sub: `${fmtPct(kpis.podiumPct)} · ${kpis.poles} poles` },
-        { label: "Points per race", value: fmtNum(kpis.pointsPerEntry, 2), sub: `${fmtNum(kpis.pointsPerEntryExclMech, 2)} without mechanical retirements` },
+        { label: "Points per race", value: fmtNum(kpis.pointsPerEntry, 2), sub: kpis.mechPct ? `${fmtNum(kpis.pointsPerEntryExclMech, 2)} without mechanical retirements` : "Sprint points included" },
         { label: "Qualifying gap to teammate", value: gap === null ? "—" : `${gap <= 0 ? "" : "+"}${(gap / 1000).toFixed(3)}s`, sub: "Average, 1994 onward; minus is faster" },
         { label: "Places gained per race", value: kpis.posGained === null ? "—" : (kpis.posGained > 0 ? "+" : "") + kpis.posGained.toFixed(2), sub: `Grid ${fmtNum(kpis.avgGrid)} to finish ${fmtNum(kpis.avgFinish)}` },
-        { label: "Retirements", value: fmtPct(kpis.dnfPct), sub: `Mechanical ${fmtPct(kpis.mechPct)} · incident ${fmtPct(kpis.incidentPct)}` },
+        { label: "Retirements", value: fmtPct(kpis.dnfPct), sub: dnfSub },
       ]
     : [
-        { label: "Races", value: kpis.races.toLocaleString(), sub: `${kpis.entries.toLocaleString()} entries` },
-        { label: "Different winners", value: kpis.uniqueWinners.toLocaleString(), sub: "Fewer means one team ruled", accent: true },
-        { label: "Retirements", value: fmtPct(kpis.dnfPct), sub: `Mechanical ${fmtPct(kpis.mechPct)} · incident ${fmtPct(kpis.incidentPct)}` },
-        { label: "Wins from pole", value: fmtPct(kpis.poleWinConversion), sub: "Share of races won from P1" },
+        { label: "Grands Prix", value: kpis.races.toLocaleString(), sub: `${kpis.entries.toLocaleString()} starts and entries` },
+        { label: "Different winners", value: kpis.uniqueWinners.toLocaleString(), sub: "Grand Prix winners; fewer means one team ruled", accent: true },
+        { label: "Retirements", value: fmtPct(kpis.dnfPct), sub: dnfSub },
+        { label: "Wins from pole", value: fmtPct(kpis.poleWinConversion), sub: "Share of Grand Prix wins started from P1" },
         { label: "Pit-lane time", value: kpis.avgPitMs === null ? "—" : `${(kpis.avgPitMs / 1000).toFixed(2)}s`, sub: "Per stop, 2011 onward" },
         { label: "Finishers per race", value: fmtNum(kpis.avgFinishersPerRace), sub: "Cars classified" },
       ];

@@ -7,7 +7,7 @@ export function ComebackTable({ rows }: { rows: Comeback[] }) {
     <section className="rounded-2xl bg-surface overflow-hidden flex flex-col">
       <div className="p-5 sm:p-6 pb-4">
         <h2 className="text-base font-medium text-ink">Biggest climbs</h2>
-        <p className="text-sm text-ink-muted mt-1">Most places gained from grid to finish in one race, for the filters above</p>
+        <p className="text-sm text-ink-muted mt-1">Most places gained from grid to finish in one Grand Prix, for the filters above (Indianapolis 500 left out)</p>
       </div>
       <div className="overflow-x-auto overflow-y-auto flex-1 max-h-96" tabIndex={0} role="region" aria-label="Biggest climbs, scrollable">
         <table className="w-full text-sm">
@@ -15,8 +15,8 @@ export function ComebackTable({ rows }: { rows: Comeback[] }) {
             <tr className="border-b border-edge">
               <th className="pl-5 sm:pl-6 pr-3 py-2.5 text-xs font-normal text-ink-muted text-left">Driver</th>
               <th className="px-3 py-2.5 text-xs font-normal text-ink-muted text-left">Race</th>
-              <th className="px-3 py-2.5 text-xs font-normal text-ink-muted text-right whitespace-nowrap">Grid to finish</th>
-              <th className="px-3 py-2.5 text-xs font-normal text-ink-muted text-right">Gained</th>
+              <th className="px-3 py-2.5 text-xs font-normal text-ink-muted text-right whitespace-nowrap">Grid → finish</th>
+              <th className="pl-3 pr-5 sm:pr-6 py-2.5 text-xs font-normal text-ink-muted text-right">Gained</th>
             </tr>
           </thead>
           <tbody>
@@ -24,15 +24,15 @@ export function ComebackTable({ rows }: { rows: Comeback[] }) {
               <tr key={i} className="border-b border-edge hover:bg-raised">
                 <td className="pl-5 sm:pl-6 pr-3 py-2.5 text-ink whitespace-nowrap">
                   {r.driver}
-                  <span className="ml-2 text-xs text-ink-muted">{r.constructor}</span>
+                  <span className="block text-xs text-ink-muted">{r.constructor}</span>
                 </td>
-                <td className="px-3 py-2.5 text-ink-2 whitespace-nowrap">
-                  {r.year} {r.race}
+                <td className="px-3 py-2.5 text-ink-2">
+                  <span className="figure">{r.year}</span> {r.race}
                 </td>
                 <td className="px-3 py-2.5 text-right figure text-ink whitespace-nowrap">
-                  P{r.grid} to P{r.finish}
+                  P{r.grid} → P{r.finish}
                 </td>
-                <td className="px-3 py-2.5 text-right figure text-accent">+{r.gained}</td>
+                <td className="pl-3 pr-5 sm:pr-6 py-2.5 text-right figure text-accent">+{r.gained}</td>
               </tr>
             ))}
             {rows.length === 0 && (

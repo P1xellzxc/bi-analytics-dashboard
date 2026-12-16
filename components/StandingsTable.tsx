@@ -7,7 +7,7 @@ type SortKey = "name" | "entries" | "wins" | "podiums" | "poles" | "points" | "p
 
 const COLS: { key: SortKey; label: string; title?: string }[] = [
   { key: "name", label: "Name" },
-  { key: "entries", label: "Entries", title: "Race entries in the filtered set" },
+  { key: "entries", label: "Races", title: "Grand Prix entries in the filtered set (sprints add points only)" },
   { key: "wins", label: "Wins" },
   { key: "podiums", label: "Podiums", title: "Top-3 finishes" },
   { key: "poles", label: "Poles", title: "Qualifying P1 (grid P1 for pre-1994 seasons)" },
@@ -55,8 +55,9 @@ export function StandingsTable({ drivers, constructors }: { drivers: StandingRow
         <div>
           <h2 className="text-base font-medium text-ink">Championship table</h2>
           <p className="text-sm text-ink-muted mt-1 max-w-[60ch] text-pretty">
-            Totals over the filtered entries. Sort by any column; points per race is the fairest cross-era measure, since
-            calendars grew from 7 races in 1950 to 24 today.
+            Grand Prix totals over the filters; points include sprints. Sort by any column. Points per race is fairer
+            than total points, since calendars grew from 7 races in 1950 to 24 today, but scoring changed too: compare it
+            within an era.
           </p>
         </div>
         <div role="group" aria-label="Table" className="flex rounded-full border border-edge overflow-hidden">
