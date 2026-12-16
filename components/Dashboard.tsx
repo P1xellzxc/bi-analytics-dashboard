@@ -27,6 +27,7 @@ import { StandingsTable } from "./StandingsTable";
 import { ChampionshipBattle } from "./ChampionshipBattle";
 import { ComebackTable } from "./ComebackTable";
 import { ThemeToggle } from "./theme";
+import { TeamPerformance } from "./TeamPerformance";
 
 export function Dashboard() {
   const [data, setData] = useState<Dataset | null>(null);
@@ -202,6 +203,8 @@ export function Dashboard() {
           <ComebackTable rows={topComebacks} />
         </div>
       </div>
+
+      <TeamPerformance data={data} preferredTeam={filters.team} />
 
       <StandingsTable drivers={driverStandings} constructors={constructorStandings} />
 

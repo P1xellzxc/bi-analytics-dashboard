@@ -82,6 +82,8 @@ export interface Dataset {
   results: ResultRow[];
   battles: SeasonBattle[];
   last: { name: string; date: string; year: number }; // newest race in the data
+  // [raceIdx, constructorIdx, qualiGapPct|null, raceGapPct|null], Grands Prix from 2003
+  pace: [number, number, number | null, number | null][];
 }
 
 export interface Filters {

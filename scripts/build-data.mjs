@@ -90,12 +90,23 @@ const statusClass = new Map(
 
 // ---- Aggregations folded into result rows --------------------------------
 // Laps led per (raceId, driverId) from 589k lap_times rows.
+const lapTimes = parseCsv("lap_times.csv");
 const lapsLed = new Map();
-for (const l of parseCsv("lap_times.csv")) {
+for (const l of lapTimes) {
   if (l.position === "1") {
     const k = `${l.raceId}:${l.driverId}`;
     lapsLed.set(k, (lapsLed.get(k) ?? 0) + 1);
   }
+}
+
+// Laps on which a car entered the pits, per (raceId, driverId): the in-lap and the
+// following out-lap are not representative race pace.
+const pitLaps = new Map();
+for (const p of parseCsv("pit_stops.csv")) {
+  const k = `${p.raceId}:${p.driverId}`;
+  const set = pitLaps.get(k) ?? new Set();
+  set.add(num(p.lap));
+  pitLaps.set(k, set);
 }
 
 // Pit stop count + total pit-lane time (entry to exit) per (raceId, driverId), 2011+.
@@ -188,6 +199,86 @@ function addResults(file, isSprint) {
 addResults("results.csv", false);
 addResults("sprint_results.csv", true);
 
+// ---- Team pace (how a team's performance group compares cars) -----------
+// For every Grand Prix from 2003 (the first season with complete qualifying
+// times; lap times start in 1996) and every constructor:
+//  q: "supertime", the team's best qualifying lap of the weekend as a % gap to
+//     the fastest lap set by anyone (0 = fastest car over one lap);
+//  r: race pace, the team's best driver's median clean lap as a % gap to the
+//     best team's. Clean laps leave out lap 1, in- and out-laps, and anything
+//     more than 5% slower than that driver's own median (safety car, damage,
+//     pre-2011 pit laps). A driver needs 10 clean laps to count.
+const PACE_FROM = 2003;
+const median = (a) => {
+  const s = [...a].sort((x, y) => x - y);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+};
+const resultCon = new Map(); // `${raceId}:${driverId}` -> constructorId (Grand Prix)
+for (const r of parseCsv("results.csv")) resultCon.set(`${r.raceId}:${r.driverId}`, r.constructorId);
+const raceYear = new Map(racesRaw.map((r) => [r.raceId, num(r.year)]));
+
+const qBest = new Map(); // raceId -> Map(constructorId -> best ms)
+for (const q of parseCsv("qualifying.csv")) {
+  if ((raceYear.get(q.raceId) ?? 0) < PACE_FROM) continue;
+  const best = [lapMs(q.q1), lapMs(q.q2), lapMs(q.q3)].filter((v) => v !== null);
+  if (!best.length) continue;
+  const m = qBest.get(q.raceId) ?? new Map();
+  m.set(q.constructorId, Math.min(m.get(q.constructorId) ?? Infinity, ...best));
+  qBest.set(q.raceId, m);
+}
+
+const lapsBy = new Map(); // `${raceId}:${driverId}` -> [ms]
+for (const l of lapTimes) {
+  if ((raceYear.get(l.raceId) ?? 0) < PACE_FROM || l.lap === "1") continue;
+  const k = `${l.raceId}:${l.driverId}`;
+  const pl = pitLaps.get(k);
+  const lap = num(l.lap);
+  if (pl && (pl.has(lap) || pl.has(lap - 1))) continue;
+  const ms = num(l.milliseconds);
+  if (!ms) continue;
+  const arr = lapsBy.get(k) ?? [];
+  arr.push(ms);
+  lapsBy.set(k, arr);
+}
+const rPace = new Map(); // raceId -> Map(constructorId -> best driver median ms)
+for (const [k, laps] of lapsBy) {
+  const own = median(laps);
+  const clean = laps.filter((v) => v <= own * 1.05);
+  if (clean.length < 10) continue;
+  const [raceId] = k.split(":");
+  const con = resultCon.get(k);
+  if (!con) continue;
+  const med = median(clean);
+  const m = rPace.get(raceId) ?? new Map();
+  m.set(con, Math.min(m.get(con) ?? Infinity, med));
+  rPace.set(raceId, m);
+}
+
+// [raceIdx, constructorIdx, qualiGapPct|null, raceGapPct|null], gaps to 3 decimals
+const pace = [];
+for (const r of racesRaw) {
+  if (num(r.year) < PACE_FROM) continue;
+  const qm = qBest.get(r.raceId);
+  const rm = rPace.get(r.raceId);
+  if (!qm && !rm) continue;
+  const qMin = qm ? Math.min(...qm.values()) : null;
+  const rMin = rm ? Math.min(...rm.values()) : null;
+  const cons = new Set([...(qm?.keys() ?? []), ...(rm?.keys() ?? [])]);
+  for (const c of cons) {
+    const ci = constructorIdx.get(c);
+    if (ci === undefined) continue;
+    const q = qm?.get(c);
+    const rr = rm?.get(c);
+    pace.push([
+      raceIdx.get(r.raceId),
+      ci,
+      q !== undefined && qMin ? Math.round((q / qMin - 1) * 1e5) / 1e3 : null,
+      rr !== undefined && rMin ? Math.round((rr / rMin - 1) * 1e5) / 1e3 : null,
+    ]);
+  }
+}
+
 // ---- Championship battle series ------------------------------------------
 // Cumulative points after each round for the season's top contenders, from
 // the standings files. Compact: top 6 drivers / top 5 constructors per year.
@@ -244,7 +335,7 @@ const battles = [...dBattles.keys()]
 // The newest race in the data, shown as "updated after …" in the header.
 const lastRace = racesRaw[racesRaw.length - 1];
 const last = { name: lastRace.name, date: lastRace.date, year: num(lastRace.year) };
-const out = { drivers, constructors, circuits, races, results: rows, battles, last };
+const out = { drivers, constructors, circuits, races, results: rows, battles, last, pace };
 mkdirSync(join(root, "public/data"), { recursive: true });
 writeFileSync(join(root, "public/data/f1.json"), JSON.stringify(out));
 const mb = (JSON.stringify(out).length / 1e6).toFixed(2);

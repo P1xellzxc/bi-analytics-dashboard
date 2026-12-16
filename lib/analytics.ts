@@ -446,3 +446,120 @@ export function pointShare(rows: ResultRow[], data: Dataset, session: Filters["s
       return { season, points, share: t > 0 ? (points / t) * 100 : null };
     });
 }
+
+// ---- Team performance (how a team's performance group compares cars) ------
+
+export type PaceMetric = "quali" | "race";
+
+export interface TeamPace {
+  con: number;
+  name: string;
+  gap: number; // median % gap to the fastest car over the season's rounds
+  fastest: number; // rounds this team was the fastest car
+  rounds: number;
+}
+
+const medianOf = (a: number[]) => {
+  if (!a.length) return null;
+  const s = [...a].sort((x, y) => x - y);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+};
+
+/** Seasons that have pace data (2003 onward). */
+export function paceSeasons(data: Dataset): number[] {
+  return [...new Set(data.pace.map((p) => data.races[p[0]][RACE.year]))].sort((a, b) => a - b);
+}
+
+/** Season ranking: each team's median gap to the fastest car, one lap or race pace. */
+export function paceRanking(data: Dataset, season: number, metric: PaceMetric): TeamPace[] {
+  const col = metric === "quali" ? 2 : 3;
+  const by = new Map<number, number[]>();
+  for (const p of data.pace) {
+    if (data.races[p[0]][RACE.year] !== season) continue;
+    const v = p[col];
+    if (v === null) continue;
+    const arr = by.get(p[1]) ?? [];
+    arr.push(v);
+    by.set(p[1], arr);
+  }
+  return [...by.entries()]
+    .map(([con, gaps]) => ({
+      con,
+      name: data.constructors[con].name,
+      gap: medianOf(gaps) ?? 0,
+      fastest: gaps.filter((g) => g === 0).length,
+      rounds: gaps.length,
+    }))
+    .sort((a, b) => a.gap - b.gap);
+}
+
+/** Round-by-round gap to the fastest car for a set of teams. */
+export function paceByRound(data: Dataset, season: number, metric: PaceMetric, teams: number[]): Record<string, number | string | null>[] {
+  const col = metric === "quali" ? 2 : 3;
+  const rows = new Map<number, Record<string, number | string | null>>();
+  for (const p of data.pace) {
+    const race = data.races[p[0]];
+    if (race[RACE.year] !== season || !teams.includes(p[1])) continue;
+    const row = rows.get(p[0]) ?? { round: race[RACE.round], race: race[RACE.name] };
+    row[data.constructors[p[1]].name] = p[col];
+    rows.set(p[0], row);
+  }
+  return [...rows.values()].sort((a, b) => Number(a.round) - Number(b.round));
+}
+
+export interface HeadToHead {
+  a: string;
+  b: string;
+  quali: [number, number];
+  race: [number, number]; // both classified
+  points: [number, number];
+  qualiGapMs: number | null; // median gap of a to b over shared qualifyings (+ = a slower)
+  races: number;
+}
+
+/** The team's two most-raced drivers in a season, head to head. */
+export function teammateHeadToHead(data: Dataset, season: number, con: number): HeadToHead | null {
+  const rows = data.results.filter((r) => r[R.constructor] === con && data.races[r[R.race]][RACE.year] === season);
+  const starts = new Map<number, number>();
+  for (const r of rows) if (r[R.sprint] === 0) starts.set(r[R.driver], (starts.get(r[R.driver]) ?? 0) + 1);
+  const pair = [...starts.entries()].sort((x, y) => y[1] - x[1]).slice(0, 2).map(([d]) => d);
+  if (pair.length < 2) return null;
+  const [da, db] = pair;
+  const out: HeadToHead = {
+    a: data.drivers[da].name,
+    b: data.drivers[db].name,
+    quali: [0, 0],
+    race: [0, 0],
+    points: [0, 0],
+    qualiGapMs: null,
+    races: 0,
+  };
+  const byRace = new Map<number, { a?: ResultRow; b?: ResultRow }>();
+  for (const r of rows) {
+    if (r[R.driver] === da) out.points[0] += r[R.points];
+    if (r[R.driver] === db) out.points[1] += r[R.points];
+    if (r[R.sprint] === 1) continue;
+    const e = byRace.get(r[R.race]) ?? {};
+    if (r[R.driver] === da) e.a = r;
+    if (r[R.driver] === db) e.b = r;
+    byRace.set(r[R.race], e);
+  }
+  const gaps: number[] = [];
+  for (const { a, b } of byRace.values()) {
+    if (!a || !b) continue;
+    out.races++;
+    const qa = a[R.quali];
+    const qb = b[R.quali];
+    if (qa !== null && qb !== null) out.quali[qa < qb ? 0 : 1]++;
+    const pa = a[R.pos];
+    const pb = b[R.pos];
+    if (pa !== null && pb !== null) out.race[pa < pb ? 0 : 1]++;
+    // tmGap is a driver's gap to the teammate in their deepest common session.
+    const ga = a[R.tmGap];
+    if (ga !== null && Math.abs(ga) <= 3000) gaps.push(ga);
+  }
+  out.qualiGapMs = medianOf(gaps);
+  out.points = [Math.round(out.points[0] * 10) / 10, Math.round(out.points[1] * 10) / 10];
+  return out;
+}
