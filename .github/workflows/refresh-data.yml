@@ -1,7 +1,9 @@
 name: Refresh race data
 
 # Every Monday after a race weekend, pull any new rounds from the Jolpica-F1 API,
-# check the dataset still builds, and commit the CSVs. Vercel rebuilds f1.json on deploy.
+# check the dataset still builds, commit the CSVs, then check the season totals against
+# Jolpica's standings (a failed run means a round needs re-fetching). Vercel rebuilds
+# f1.json on deploy.
 on:
   schedule:
     - cron: "17 6 * * 1"
@@ -41,3 +43,5 @@ jobs:
           git add data
           git commit -m "Refresh race data from Jolpica-F1"
           git push
+      - name: Check season totals against Jolpica standings
+        run: node scripts/verify-jolpica.mjs
