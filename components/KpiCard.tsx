@@ -36,17 +36,12 @@ export function fmtNum(v: number | null, digits = 1): string {
   return v === null ? "—" : v.toFixed(digits);
 }
 
-/** Mono figure text with its thousands commas tucked in (see .sep in globals.css). */
+/** Mono figure text with its thousands commas and decimal points tucked in (see .sep in globals.css). */
 export function Seps({ text }: { text: string }) {
-  const parts = text.split(/(?<=\d),(?=\d{3})/);
+  const parts = text.split(/(?<=\d)(,(?=\d{3})|\.(?=\d))/);
   return (
     <>
-      {parts.map((p, i) => (
-        <span key={i}>
-          {i > 0 && <span className="sep">,</span>}
-          {p}
-        </span>
-      ))}
+      {parts.map((p, i) => (i % 2 === 1 ? <span key={i} className="sep">{p}</span> : <span key={i}>{p}</span>))}
     </>
   );
 }

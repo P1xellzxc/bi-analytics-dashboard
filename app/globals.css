@@ -203,7 +203,7 @@ details[open]::details-content {
   height: auto;
 }
 
-/* Thousands separators in mono figures: a full-width comma reads as "1 , 172". */
+/* Separators in mono figures: a full-width comma or point reads as "1 , 172" or "34 . 7". */
 .sep {
   margin-inline: -0.22em;
 }
