@@ -14,6 +14,11 @@
   Dark: surfaces get lighter toward the viewer (page < card < raised).
 */
 :root {
+  /* Motion: one curve, three durations (press, small parts, sheets). */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --fast: 150ms;
+  --base-ms: 220ms;
+  interpolate-size: allow-keywords;
   --base: #0e1c24;
   --surface: #152a35;
   --raised: #1d3846;
@@ -169,6 +174,38 @@ select {
   background-position: calc(100% - 17px) 55%, calc(100% - 12px) 55%;
   background-size: 5px 5px, 5px 5px;
   background-repeat: no-repeat;
+}
+
+/* Press feedback: controls dip slightly under the finger; colour changes ease in. */
+button,
+summary,
+a.inline-flex {
+  transition:
+    color var(--fast) var(--ease),
+    background-color var(--fast) var(--ease),
+    border-color var(--fast) var(--ease),
+    transform var(--fast) var(--ease);
+}
+button:active,
+summary:active {
+  transform: scale(0.97);
+}
+
+/* "How to read this": the note unfolds to its height instead of jumping open. */
+details::details-content {
+  height: 0;
+  overflow: clip;
+  transition:
+    height var(--base-ms) var(--ease),
+    content-visibility var(--base-ms) var(--ease) allow-discrete;
+}
+details[open]::details-content {
+  height: auto;
+}
+
+/* Thousands separators in mono figures: a full-width comma reads as "1 , 172". */
+.sep {
+  margin-inline: -0.22em;
 }
 
 /* No colour transition while the theme swaps, so nothing fades through the wrong colour. */

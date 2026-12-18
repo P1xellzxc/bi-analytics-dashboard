@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore } from "react";
 
 type Theme = "dark" | "light";
 
@@ -98,10 +98,33 @@ export function ThemeToggle() {
       type="button"
       onClick={toggle}
       aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-      className="h-11 px-4 text-sm rounded-full border border-edge text-ink-2 hover:text-ink hover:bg-raised transition-colors cursor-pointer whitespace-nowrap"
+      className="h-11 px-4 text-sm rounded-full border border-edge text-ink-2 hover:text-ink hover:bg-raised cursor-pointer whitespace-nowrap"
       suppressHydrationWarning
     >
       {theme === "dark" ? "Light mode" : "Dark mode"}
     </button>
   );
 }
+
+const reducedQuery = "(prefers-reduced-motion: reduce)";
+const subscribeReduced = (cb: () => void) => {
+  const m = window.matchMedia(reducedQuery);
+  m.addEventListener("change", cb);
+  return () => m.removeEventListener("change", cb);
+};
+
+/**
+ * Chart marks redraw within the motion budget (400 ms, ease-out) when the filters
+ * change, and not at all with reduced motion. Recharts' own default is 1.5 s.
+ */
+export function useChartMotion() {
+  const reduced = useSyncExternalStore(
+    subscribeReduced,
+    () => window.matchMedia(reducedQuery).matches,
+    () => true,
+  );
+  return { isAnimationActive: !reduced, animationDuration: 400, animationEasing: "ease-out" } as const;
+}
+
+/** Legends start at the card's text edge, like every other line in the tile. */
+export const legendLeft = { align: "left", wrapperStyle: { left: 0, width: "100%" } } as const;

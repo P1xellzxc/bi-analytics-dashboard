@@ -19,7 +19,7 @@ import {
 } from "recharts";
 import { SeasonLeader, SeasonPoint } from "@/lib/analytics";
 import { ChartCard } from "./ChartCard";
-import { useChartColors } from "./theme";
+import { legendLeft, useChartColors, useChartMotion } from "./theme";
 
 const fmt1 = (v: number) => v.toFixed(1);
 const fmtPctTick = (v: number) => `${v}%`;
@@ -39,7 +39,7 @@ function useAxisProps() {
 function useLegend() {
   const c = useChartColors();
   return function legendLabel(v: string) {
-    return <span style={{ color: c.axis, fontSize: 13 }}>{v}</span>;
+    return <span style={{ color: c.axis, fontSize: 12 }}>{v}</span>;
   };
 }
 
@@ -54,6 +54,7 @@ export function PointShareChart({
 }: { data: { season: number; share: number | null; points: number }[]; entityName: string } & Tile) {
   const c = useChartColors();
   const axisProps = useAxisProps();
+  const motion = useChartMotion();
   const scored = data.filter((d) => d.share !== null) as { season: number; share: number; points: number }[];
   const peak = scored.reduce<(typeof scored)[number] | null>((m, d) => (m === null || d.share > m.share ? d : m), null);
   const latest = scored[scored.length - 1];
@@ -95,6 +96,7 @@ export function PointShareChart({
             stroke={c.accent}
             strokeWidth={2}
             fill="url(#share-fill)"
+            {...motion}
             dot={data.length <= 12 ? { r: 3, fill: c.accent, strokeWidth: 0 } : false}
             connectNulls
           />
@@ -113,6 +115,7 @@ function decadeMean(data: SeasonPoint[], key: "mechPct" | "incidentPct", decade:
 export function ReliabilityChart({ data, className }: { data: SeasonPoint[] } & Tile) {
   const c = useChartColors();
   const axisProps = useAxisProps();
+  const motion = useChartMotion();
   const legend = useLegend();
   const names: Record<string, string> = { mechPct: "Mechanical", incidentPct: "Incident", unknownPct: "Cause not published" };
   const hasUnknown = data.some((d) => (d.unknownPct ?? 0) > 0);
@@ -151,9 +154,9 @@ export function ReliabilityChart({ data, className }: { data: SeasonPoint[] } & 
             formatter={(v, name) => [`${fmt1(Number(v))}%`, names[String(name)] ?? name]}
             labelFormatter={(l) => `Season ${l}`}
           />
-          <Legend formatter={(v) => legend(names[v] ?? v)} itemSorter={null} />
-          {known.length > 0 && <Line type="monotone" dataKey="mechPct" stroke={c.accent} strokeWidth={2.2} dot={false} connectNulls />}
-          {known.length > 0 && <Line type="monotone" dataKey="incidentPct" stroke={c.neutral} strokeWidth={1.6} dot={false} connectNulls />}
+          <Legend {...legendLeft} formatter={(v) => legend(names[v] ?? v)} itemSorter={null} />
+          {known.length > 0 && <Line type="monotone" dataKey="mechPct" stroke={c.accent} strokeWidth={2.2} dot={false} connectNulls {...motion} />}
+          {known.length > 0 && <Line type="monotone" dataKey="incidentPct" stroke={c.neutral} strokeWidth={1.6} dot={false} connectNulls {...motion} />}
           {hasUnknown && (
             <Line
               type="monotone"
@@ -175,10 +178,14 @@ export function ReliabilityChart({ data, className }: { data: SeasonPoint[] } & 
 export function GridToFinishChart({ data, className }: { data: { grid: number; avgFinish: number | null; entries: number }[] } & Tile) {
   const c = useChartColors();
   const axisProps = useAxisProps();
+  const motion = useChartMotion();
   // Keep empty slots so the x axis stays even and the "no change" line is true at every slot.
   const lastUsed = data.reduce((m, d) => (d.entries > 0 ? d.grid : m), 0);
   const bars = data.slice(0, lastUsed);
   const used = bars.filter((d) => d.avgFinish !== null) as { grid: number; avgFinish: number; entries: number }[];
+  // Even steps from P1 (there is no P0), up to the highest bar or slot.
+  const gridTop = Math.max(lastUsed, ...used.map((d) => Math.ceil(d.avgFinish)), 1);
+  const gridTicks = [1, 5, 10, 15, 20, 25, 30].filter((t) => t <= gridTop);
   const front = used[0];
   const ten = used.find((d) => d.grid === 10);
 
@@ -201,7 +208,7 @@ export function GridToFinishChart({ data, className }: { data: { grid: number; a
         <BarChart data={bars} margin={{ top: 5, right: 8, bottom: 0, left: -18 }}>
           <CartesianGrid stroke={c.grid} vertical={false} />
           <XAxis dataKey="grid" {...axisProps} interval="preserveStartEnd" />
-          <YAxis {...axisProps} domain={[0, "auto"]} tickCount={4} tickFormatter={(v) => `P${v}`} />
+          <YAxis {...axisProps} domain={[0, gridTop]} ticks={gridTicks} tickFormatter={(v) => `P${v}`} />
           <Tooltip
             contentStyle={c.tooltip}
             cursor={{ fill: c.cursorFill }}
@@ -211,7 +218,7 @@ export function GridToFinishChart({ data, className }: { data: { grid: number; a
             ]}
             labelFormatter={() => ""}
           />
-          <Bar dataKey="avgFinish" radius={[3, 3, 0, 0]}>
+          <Bar dataKey="avgFinish" radius={[3, 3, 0, 0]} {...motion}>
             {bars.map((d) => (
               <Cell key={d.grid} fill={d.avgFinish !== null && d.avgFinish > d.grid ? c.soft : c.neutral} />
             ))}
@@ -236,9 +243,16 @@ export function GridToFinishChart({ data, className }: { data: { grid: number; a
 export function PitStopChart({ data, className, height }: { data: SeasonPoint[] } & Tile) {
   const c = useChartColors();
   const axisProps = useAxisProps();
+  const motion = useChartMotion();
   const withPits = data.filter((d) => d.avgPitS !== null) as (SeasonPoint & { avgPitS: number })[];
   const fastest = withPits.reduce<(typeof withPits)[number] | null>((m, d) => (m === null || d.avgPitS < m.avgPitS ? d : m), null);
   const slowest = withPits.reduce<(typeof withPits)[number] | null>((m, d) => (m === null || d.avgPitS > m.avgPitS ? d : m), null);
+  // Whole seconds in even steps around the data (the axis starts near it, not at zero).
+  const pitLo = fastest ? Math.floor(fastest.avgPitS) : 0;
+  const pitSpan = Math.max((slowest ? Math.ceil(slowest.avgPitS) : 1) - pitLo, 1);
+  const pitStep = pitSpan > 4 ? 2 : 1;
+  const pitHi = pitLo + Math.ceil(pitSpan / pitStep) * pitStep;
+  const pitTicks = Array.from({ length: Math.floor((pitHi - pitLo) / pitStep) + 1 }, (_, k) => pitLo + k * pitStep);
   const insight =
     fastest === null || slowest === null
       ? "No pit stop data under these filters (it starts in 2011)."
@@ -258,7 +272,7 @@ export function PitStopChart({ data, className, height }: { data: SeasonPoint[] 
         <LineChart data={withPits} margin={{ top: 8, right: 20, bottom: 0, left: -16 }}>
           <CartesianGrid stroke={c.grid} vertical={false} />
           <XAxis dataKey="season" {...axisProps} minTickGap={24} />
-          <YAxis {...axisProps} domain={["dataMin - 1", "dataMax + 1"]} allowDecimals={false} tickCount={3} tickFormatter={(v) => `${Math.round(Number(v))}s`} />
+          <YAxis {...axisProps} domain={[pitLo, pitHi]} ticks={pitTicks} padding={{ bottom: 10 }} tickFormatter={(v) => `${v}s`} />
           <Tooltip contentStyle={c.tooltip} formatter={(v) => [`${fmt1(Number(v))} s`, "Pit-lane time"]} labelFormatter={(l) => `Season ${l}`} />
           <Line
             type="monotone"
@@ -266,6 +280,7 @@ export function PitStopChart({ data, className, height }: { data: SeasonPoint[] 
             stroke={c.neutral}
             strokeWidth={2}
             connectNulls
+            {...motion}
             dot={(p: { cx?: number; cy?: number; payload?: { season: number } }) => {
               const best = p.payload?.season === fastest?.season;
               return <circle key={p.payload?.season} cx={p.cx} cy={p.cy} r={best ? 5 : 2.5} fill={best ? c.accent : c.neutral} stroke="none" />;
@@ -317,7 +332,7 @@ export function EraDominanceChart({
             labelFormatter={(l) => `Season ${l}`}
             itemSorter={(item) => -Number(item.value ?? 0)}
           />
-          <Legend formatter={(v) => legend(String(v))} itemSorter={null} />
+          <Legend {...legendLeft} formatter={(v) => legend(String(v))} itemSorter={null} />
           {data.names.map((name, k) => (
             <Bar
               key={name}
@@ -336,6 +351,7 @@ export function EraDominanceChart({
 export function FinishDistributionChart({ data, className }: { data: { label: string; entries: number }[] } & Tile) {
   const c = useChartColors();
   const axisProps = useAxisProps();
+  const motion = useChartMotion();
   const total = data.reduce((s, d) => s + d.entries, 0);
   const rows = data.map((d) => ({ ...d, share: total ? (d.entries / total) * 100 : 0 }));
   const podium = rows.filter((d) => d.label === "P1" || d.label === "P2–P3").reduce((s, d) => s + d.share, 0);
@@ -351,7 +367,7 @@ export function FinishDistributionChart({ data, className }: { data: { label: st
     >
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={rows} margin={{ top: 22, right: 4, bottom: 0, left: 4 }}>
-          <XAxis dataKey="label" {...axisProps} interval={0} fontSize={11} />
+          <XAxis dataKey="label" {...axisProps} interval={0} fontSize={11} fontFamily="var(--font-sans)" />
           <YAxis hide domain={[0, "auto"]} />
           <Tooltip
             contentStyle={c.tooltip}
@@ -359,7 +375,7 @@ export function FinishDistributionChart({ data, className }: { data: { label: st
             formatter={(v, _n, item) => [`${fmt1(Number(v))}% (${item.payload.entries.toLocaleString()} results)`, item.payload.label]}
             labelFormatter={() => ""}
           />
-          <Bar dataKey="share" radius={[3, 3, 0, 0]}>
+          <Bar dataKey="share" radius={[3, 3, 0, 0]} {...motion}>
             {rows.map((d) => (
               <Cell key={d.label} fill={d.label === "P1" ? c.accent : d.label === "DNF/NC" ? c.soft : c.neutral} />
             ))}

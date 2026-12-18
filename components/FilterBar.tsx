@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Dataset, Filters } from "@/lib/types";
+import { Seps } from "./KpiCard";
 
 interface FilterBarProps {
   filters: Filters;
@@ -132,7 +133,7 @@ export function FilterBar({ filters, setFilters, data, seasons, entryCount, tota
             onClick={() => setMore((m) => !m)}
             aria-expanded={more}
             aria-controls="more-filters"
-            className="h-11 px-4 rounded-full border border-edge text-sm text-ink-2 hover:text-ink hover:bg-raised transition-colors cursor-pointer whitespace-nowrap"
+            className="h-11 px-4 rounded-full border border-edge text-sm text-ink-2 hover:text-ink hover:bg-raised cursor-pointer whitespace-nowrap"
           >
             {more ? "Fewer filters" : "More filters"}
             {extraActive > 0 && <span className="figure ml-2 text-accent">{extraActive}</span>}
@@ -141,7 +142,7 @@ export function FilterBar({ filters, setFilters, data, seasons, entryCount, tota
             <button
               type="button"
               onClick={() => setFilters(defaults)}
-              className="h-11 px-4 rounded-full text-sm text-ink-2 hover:text-ink hover:bg-raised transition-colors cursor-pointer whitespace-nowrap"
+              className="h-11 px-4 rounded-full text-sm text-ink-2 hover:text-ink hover:bg-raised cursor-pointer whitespace-nowrap"
             >
               Reset
             </button>
@@ -215,8 +216,15 @@ export function FilterBar({ filters, setFilters, data, seasons, entryCount, tota
         </div>
       )}
 
-      <p className="mt-3 text-xs text-ink-muted">
-        <span className="figure">{entryCount.toLocaleString()}</span> of <span className="figure">{totalCount.toLocaleString()}</span> results
+      <p className="mt-3 text-xs text-ink-muted text-balance">
+        <span className="figure">
+          <Seps text={entryCount.toLocaleString()} />
+        </span>{" "}
+        of{" "}
+        <span className="figure">
+          <Seps text={totalCount.toLocaleString()} />
+        </span>{" "}
+        results
         match, sprints included
       </p>
     </div>
