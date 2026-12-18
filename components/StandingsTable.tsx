@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { StandingRow } from "@/lib/analytics";
+import { Segmented } from "./Segmented";
 
 type SortKey = "name" | "entries" | "wins" | "podiums" | "poles" | "lapsLed" | "fastestLaps" | "points" | "pointsPerEntry" | "avgFinish" | "dnfPct";
 
@@ -48,27 +49,19 @@ export function StandingsTable({ drivers, constructors }: { drivers: StandingRow
     }
   };
 
-  const seg = (active: boolean) =>
-    `h-11 px-4 text-sm transition-colors cursor-pointer ${active ? "bg-raised text-ink" : "text-ink-2 hover:text-ink"}`;
-
   return (
     <section className="glass overflow-hidden">
-      <div className="p-5 sm:p-6 pb-4 flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-        <div>
-          <h2 className="text-base font-medium text-ink">Championship table</h2>
-          <p className="text-sm text-ink-muted mt-1 max-w-[60ch] text-pretty">
-            Grand Prix totals for the filters; points include sprints. Laps led start in 1996 and fastest laps in 2004.
-            Compare points per race within an era: calendars and scoring both changed.
-          </p>
-        </div>
-        <div role="group" aria-label="Table" className="flex rounded-full border border-edge overflow-hidden">
-          <button type="button" aria-pressed={mode === "drivers"} className={seg(mode === "drivers")} onClick={() => setMode("drivers")}>
-            Drivers
-          </button>
-          <button type="button" aria-pressed={mode === "constructors"} className={seg(mode === "constructors")} onClick={() => setMode("constructors")}>
-            Constructors
-          </button>
-        </div>
+      <div className="p-5 sm:p-6 pb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-4">
+        <h2 className="text-lg leading-[1.4] text-ink">Championship table</h2>
+        <Segmented
+          label="Table"
+          value={mode}
+          onChange={setMode}
+          options={[
+            { value: "drivers", label: "Drivers" },
+            { value: "constructors", label: "Constructors" },
+          ]}
+        />
       </div>
       <div className="overflow-x-auto max-h-[480px] overflow-y-auto" tabIndex={0} role="region" aria-label="Championship table, scrollable">
         <table className="w-full text-sm">
@@ -119,11 +112,25 @@ export function StandingsTable({ drivers, constructors }: { drivers: StandingRow
           </tbody>
         </table>
       </div>
-      {sorted.length > 100 && (
-        <p className="px-5 sm:px-6 py-3 text-xs text-ink-muted border-t border-edge">
-          Showing the top 100 of {sorted.length.toLocaleString()}. Narrow the filters to see the rest.
-        </p>
-      )}
+      <div className="px-5 sm:px-6 pb-5 sm:pb-6">
+        {sorted.length > 100 && (
+          <p className="py-3 text-sm text-ink-muted">
+            Showing the top 100 of <span className="figure">{sorted.length.toLocaleString()}</span>. Narrow the filters to see the rest.
+          </p>
+        )}
+        <details className="group border-t border-edge pt-1">
+          <summary className="flex min-h-11 items-center cursor-pointer list-none text-sm text-ink-2 hover:text-ink [&::-webkit-details-marker]:hidden">
+            <span aria-hidden="true" className="mr-2 inline-block transition-transform duration-(--base-ms) ease-(--ease) group-open:rotate-90">
+              ›
+            </span>
+            How to read this
+          </summary>
+          <p className="pb-1 text-sm leading-relaxed text-ink-2 text-pretty">
+            Grand Prix totals for the filters; points include sprints. Laps led start in 1996 and fastest laps in 2004.
+            Compare points per race within an era: calendars and scoring both changed. Tap a column to sort by it.
+          </p>
+        </details>
+      </div>
     </section>
   );
 }

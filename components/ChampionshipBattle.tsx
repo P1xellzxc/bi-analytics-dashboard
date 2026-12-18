@@ -3,10 +3,12 @@
 import { useMemo, useState } from "react";
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Dataset } from "@/lib/types";
-import { useChartColors } from "./theme";
+import { legendLeft, useChartColors, useChartMotion } from "./theme";
+import { Segmented } from "./Segmented";
 
 export function ChampionshipBattle({ data }: { data: Dataset }) {
   const c = useChartColors();
+  const motion = useChartMotion();
   const years = data.battles.map((b) => b.y);
   const [year, setYear] = useState(years[years.length - 1]);
   const [mode, setMode] = useState<"drivers" | "constructors">("drivers");
@@ -45,33 +47,24 @@ export function ChampionshipBattle({ data }: { data: Dataset }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [battle, mode]);
 
-  const seg = (active: boolean) =>
-    `h-11 px-4 text-sm transition-colors cursor-pointer ${active ? "bg-raised text-ink" : "text-ink-2 hover:text-ink"}`;
-
   return (
     <section className="glass p-5 sm:p-6 flex flex-col gap-5 h-full">
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-        <div>
-          <h2 className="text-base font-medium text-ink">Title fight, round by round</h2>
-          <p className="text-sm text-ink-muted mt-1">
-            Cumulative points for the season&apos;s top {mode === "drivers" ? "drivers" : "constructors"}. Whole seasons; the filters above don&apos;t apply.
-          </p>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-4">
+        <h2 className="text-lg leading-[1.4] text-ink">Title fight, round by round</h2>
         <div className="flex flex-wrap gap-2 items-center">
-          <div role="group" aria-label="Championship" className="flex rounded-full border border-edge overflow-hidden">
-            <button type="button" aria-pressed={mode === "drivers"} className={seg(mode === "drivers")} onClick={() => setMode("drivers")}>
-              Drivers
-            </button>
-            <button type="button" aria-pressed={mode === "constructors"} className={seg(mode === "constructors")} onClick={() => setMode("constructors")}>
-              Constructors
-            </button>
-          </div>
-          <label className="sr-only" htmlFor="battle-season">
-            Season
-          </label>
+          <Segmented
+            label="Championship"
+            value={mode}
+            onChange={setMode}
+            options={[
+              { value: "drivers", label: "Drivers" },
+              { value: "constructors", label: "Constructors" },
+            ]}
+          />
           <select
             id="battle-season"
-            className="h-11 bg-raised rounded-full pl-4 pr-9 text-sm text-ink figure cursor-pointer"
+            aria-label="Season"
+            className="h-11.5 bg-raised rounded-full pl-4 pr-9 text-sm text-ink figure cursor-pointer"
             value={year}
             onChange={(e) => setYear(Number(e.target.value))}
           >
@@ -84,10 +77,10 @@ export function ChampionshipBattle({ data }: { data: Dataset }) {
         </div>
       </div>
 
-      <dl className="grid grid-cols-3 gap-4 border-y border-edge py-3">
-        <div className="min-w-0">
+      <dl className="grid grid-cols-2 sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)] gap-x-4 gap-y-3 border-y border-edge py-3 [overflow-wrap:anywhere]">
+        <div className="col-span-2 sm:col-span-1 min-w-0">
           <dt className="text-xs text-ink-muted">Champion</dt>
-          <dd className="text-sm text-accent font-medium truncate">{stats.champion}</dd>
+          <dd className="text-sm text-accent font-medium text-pretty">{stats.champion}</dd>
         </div>
         <div>
           <dt className="text-xs text-ink-muted">Final margin</dt>
@@ -111,7 +104,7 @@ export function ChampionshipBattle({ data }: { data: Dataset }) {
               formatter={(v, name) => [Number(v).toLocaleString(), name]}
               itemSorter={(item) => -Number(item.value ?? 0)}
             />
-            <Legend formatter={(v) => <span style={{ color: c.axis, fontSize: 13 }}>{v}</span>} />
+            <Legend {...legendLeft} formatter={(v) => <span style={{ color: c.axis, fontSize: 12 }}>{v}</span>} />
             {series.map((s, k) => (
               <Line
                 key={s.i}
@@ -120,6 +113,7 @@ export function ChampionshipBattle({ data }: { data: Dataset }) {
                 stroke={c.series[k % c.series.length]}
                 strokeWidth={k === 0 ? 2.5 : 1.6}
                 dot={false}
+                {...motion}
               />
             ))}
           </LineChart>
@@ -127,14 +121,15 @@ export function ChampionshipBattle({ data }: { data: Dataset }) {
       </div>
       <details className="group border-t border-edge pt-1">
         <summary className="flex min-h-11 items-center cursor-pointer list-none text-sm text-ink-2 hover:text-ink [&::-webkit-details-marker]:hidden">
-          <span aria-hidden="true" className="mr-2 inline-block transition-transform group-open:rotate-90">
+          <span aria-hidden="true" className="mr-2 inline-block transition-transform duration-(--base-ms) ease-(--ease) group-open:rotate-90">
             ›
           </span>
           How to read this
         </summary>
-        <p className="pb-1 text-sm leading-relaxed text-ink-2">
-          Lines that stay together mean a close season; an early split means dominance. Lead changes count how often the
-          championship lead swapped hands: try the 2021 drivers&apos; fight or 2007&apos;s three-way finish.
+        <p className="pb-1 text-sm leading-relaxed text-ink-2 text-pretty">
+          Cumulative points for the season&apos;s top {mode === "drivers" ? "drivers" : "constructors"}, whole seasons: the
+          filters above don&apos;t apply here. Lines that stay together mean a close season; an early split means dominance. Lead changes count how often the
+          championship lead swapped hands: try the 2021 drivers&apos; fight or 2007&apos;s three-way&nbsp;finish.
         </p>
       </details>
     </section>

@@ -25,9 +25,20 @@ import {
 } from "@/lib/analytics";
 import { Dataset } from "@/lib/types";
 import { ChartCard } from "./ChartCard";
-import { useChartColors } from "./theme";
+import { legendLeft, useChartColors, useChartMotion } from "./theme";
+import { Segmented } from "./Segmented";
 
 const gapFmt = (v: number) => (v === 0 ? "fastest" : `+${v.toFixed(2)}%`);
+
+/** Even gap-axis steps from 0% (the fastest car) down to the slowest value shown. */
+function gapAxis(values: (number | null | undefined)[]) {
+  const max = Math.max(0.1, ...values.filter((v): v is number => typeof v === "number"));
+  const step = [0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10].find((st) => max / st <= 4) ?? 20;
+  const top = Math.ceil(max / step - 1e-9) * step;
+  const ticks = Array.from({ length: Math.round(top / step) + 1 }, (_, k) => Math.round(k * step * 100) / 100);
+  const digits = step >= 1 ? 0 : Number.isInteger(Math.round(step * 1000) / 100) ? 1 : 2;
+  return { domain: [0, top] as [number, number], ticks, fmt: (v: number) => (v === 0 ? "0%" : `${Number(v).toFixed(digits)}%`) };
+}
 
 /** One row of a head-to-head: left count, a split bar, right count. */
 function SplitRow({
@@ -86,7 +97,7 @@ function HeadToHeadTile({
     return (
       <section className="glass p-5 sm:p-6 lg:col-span-4">
         <h3 className="text-sm text-ink-2">Teammate head to head</h3>
-        <p className="text-lg text-ink mt-1.5">
+        <p className="text-lg leading-[1.4] text-ink mt-1.5 text-pretty">
           {team} ran fewer than two drivers in {season}.
         </p>
       </section>
@@ -103,16 +114,13 @@ function HeadToHeadTile({
     <section className="glass p-5 sm:p-6 flex flex-col gap-5 lg:col-span-4">
       <div>
         <h3 className="text-sm text-ink-2">Teammate head to head, {season}</h3>
-        <p className="text-lg sm:text-xl leading-snug text-ink mt-1.5 text-pretty">
+        <p className="text-lg leading-[1.4] text-ink mt-1.5 text-pretty">
           {insight}
-        </p>
-        <p className="text-xs text-ink-muted mt-2">
-          Same car, so the purest driver comparison. {h.races} races together.
         </p>
       </div>
       <div className="flex justify-between gap-4 text-sm text-ink">
-        <span className="min-w-0 truncate">{h.a}</span>
-        <span className="min-w-0 truncate text-right">{h.b}</span>
+        <span className="min-w-0 text-pretty">{h.a}</span>
+        <span className="min-w-0 text-pretty text-right">{h.b}</span>
       </div>
       <div className="flex flex-col gap-4">
         <SplitRow label="Qualifying" left={h.quali[0]} right={h.quali[1]} />
@@ -123,15 +131,18 @@ function HeadToHeadTile({
         />
         <SplitRow label="Points" left={h.points[0]} right={h.points[1]} />
       </div>
-      {gap !== null && (
-        <p className="text-sm text-ink-2 border-t border-edge pt-3">
-          Median qualifying gap:{" "}
-          <span className="figure text-ink">
-            {(Math.abs(gap) / 1000).toFixed(3)}s
-          </span>{" "}
-          in favour of {gap <= 0 ? h.a : h.b}.
-        </p>
-      )}
+      <p className="mt-auto text-sm text-ink-2 border-t border-edge pt-3 text-pretty">
+        Same car, so the purest driver comparison: <span className="figure text-ink">{h.races}</span> races together.
+        {gap !== null && (
+          <>
+            {" "}Median qualifying gap:{" "}
+            <span className="figure text-ink">
+              {(Math.abs(gap) / 1000).toFixed(3)}s
+            </span>{" "}
+            in favour of {gap <= 0 ? h.a : h.b}.
+          </>
+        )}
+      </p>
     </section>
   );
 }
@@ -176,6 +187,10 @@ export function TeamPerformance({
     [data, season, team],
   );
 
+  const roundAxis = gapAxis(
+    rounds.flatMap((r) => [me ? (r[me.name] as number | null) : null, rival ? (r[rival.name] as number | null) : null]),
+  );
+  const motion = useChartMotion();
   const what = metric === "quali" ? "over one lap" : "in race pace";
   const rankInsight = !me
     ? "No pace data for this season."
@@ -198,10 +213,8 @@ export function TeamPerformance({
       ? `${me.name} was ahead of ${rival.name} in ${ahead} of ${both} rounds.`
       : "";
 
-  const seg = (active: boolean) =>
-    `h-11 px-4 text-sm transition-colors cursor-pointer ${active ? "bg-raised text-ink" : "text-ink-2 hover:text-ink"}`;
   const selectCls =
-    "h-11 bg-raised rounded-full pl-4 pr-9 text-sm text-ink cursor-pointer max-w-[14rem] truncate";
+    "h-11.5 bg-raised rounded-full pl-4 pr-9 text-sm text-ink cursor-pointer max-w-[14rem] truncate";
   const axis = {
     stroke: c.axis,
     fontSize: 12,
@@ -215,26 +228,17 @@ export function TeamPerformance({
       aria-labelledby="team-perf"
       className="flex flex-col gap-4 sm:gap-6"
     >
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 pt-4">
-        <div className="max-w-[60ch]">
-          <h2
-            id="team-perf"
-            className="font-display [font-variation-settings:'opsz'_11] text-3xl sm:text-4xl text-ink"
-          >
-            Team performance
-          </h2>
-          <p className="text-sm text-ink-2 mt-2 text-pretty">
-            How a team&apos;s performance group reads a season: car pace against
-            every rival, the gap to the closest one round by round, and which
-            driver got more from the same car. Grands Prix from {seasons[0]}.
-          </p>
-        </div>
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 pt-4">
+        <h2
+          id="team-perf"
+          className="font-display [font-variation-settings:'opsz'_11] text-[1.75rem] sm:text-4xl leading-tight text-ink hyphens-auto [overflow-wrap:anywhere]"
+        >
+          Team performance
+        </h2>
         <div className="flex flex-wrap gap-2 items-center">
-          <label className="sr-only" htmlFor="tp-team">
-            Team
-          </label>
           <select
             id="tp-team"
+            aria-label="Team"
             className={selectCls}
             value={team ?? ""}
             onChange={(e) => setPicked(Number(e.target.value))}
@@ -248,11 +252,9 @@ export function TeamPerformance({
                 </option>
               ))}
           </select>
-          <label className="sr-only" htmlFor="tp-season">
-            Season
-          </label>
           <select
             id="tp-season"
+            aria-label="Season"
             className={`${selectCls} figure`}
             value={season}
             onChange={(e) => setSeason(Number(e.target.value))}
@@ -263,28 +265,15 @@ export function TeamPerformance({
               </option>
             ))}
           </select>
-          <div
-            role="group"
-            aria-label="Pace measure"
-            className="flex rounded-full border border-edge overflow-hidden"
-          >
-            <button
-              type="button"
-              aria-pressed={metric === "quali"}
-              className={seg(metric === "quali")}
-              onClick={() => setMetric("quali")}
-            >
-              One lap
-            </button>
-            <button
-              type="button"
-              aria-pressed={metric === "race"}
-              className={seg(metric === "race")}
-              onClick={() => setMetric("race")}
-            >
-              Race pace
-            </button>
-          </div>
+          <Segmented
+            label="Pace measure"
+            value={metric}
+            onChange={setMetric}
+            options={[
+              { value: "quali", label: "One lap" },
+              { value: "race", label: "Race pace" },
+            ]}
+          />
         </div>
       </div>
 
@@ -299,7 +288,7 @@ export function TeamPerformance({
           }
           className="lg:col-span-5"
           height={ranking.length > 10 ? "h-96" : "h-80"}
-          info="The 'supertime' method: take each team's single best qualifying lap of the weekend as a percentage of the fastest, then the median across the season, so one wet session or one penalty can't skew it. Race pace uses clean laps only: no lap 1, no in- or out-laps, nothing more than 5% off the driver's own median (safety cars, damage). 0% is the fastest car."
+          info={`Grands Prix from ${seasons[0]}, the first season with complete qualifying times. The 'supertime' method: take each team's single best qualifying lap of the weekend as a percentage of the fastest, then the median across the season, so one wet session or one penalty can't skew it. Race pace uses clean laps only: no lap 1, no in- or out-laps, nothing more than 5% off the driver's own median (safety cars, damage). 0% is the fastest car.`}
         >
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
@@ -368,22 +357,23 @@ export function TeamPerformance({
           insight={roundInsight}
           sub={`Gap to the fastest car ${what} at each round; higher on the chart is faster`}
           className="lg:col-span-7"
-          height="h-80"
+          height="h-80 lg:h-auto lg:flex-1 lg:min-h-80"
           info="The closest rival is the next car up the ranking (or the one behind, when the chosen team led). Lines at the top are rounds where that team had the fastest car; the space between the lines is the gap the slower team had to find. Wet sessions and red flags make single rounds jump."
         >
           <ResponsiveContainer width="100%" height="100%">
             <LineChart
               data={rounds}
-              margin={{ top: 5, right: 16, bottom: 0, left: -8 }}
+              margin={{ top: 10, right: 16, bottom: 0, left: -8 }}
             >
               <CartesianGrid stroke={c.grid} vertical={false} />
               <XAxis dataKey="round" {...axis} />
               <YAxis
                 {...axis}
                 reversed
-                domain={[0, "auto"]}
-                tickCount={4}
-                tickFormatter={(v) => `${Number(v).toFixed(1)}%`}
+                domain={roundAxis.domain}
+                ticks={roundAxis.ticks}
+                interval={0}
+                tickFormatter={roundAxis.fmt}
               />
               <Tooltip
                 contentStyle={c.tooltip}
@@ -393,8 +383,9 @@ export function TeamPerformance({
                 formatter={(v, name) => [gapFmt(Number(v)), name]}
               />
               <Legend
+                {...legendLeft}
                 formatter={(v) => (
-                  <span style={{ color: c.axis, fontSize: 13 }}>{v}</span>
+                  <span style={{ color: c.axis, fontSize: 12 }}>{v}</span>
                 )}
               />
               {me && (
@@ -405,6 +396,7 @@ export function TeamPerformance({
                   strokeWidth={2.4}
                   dot={{ r: 2.5, fill: c.accent, strokeWidth: 0 }}
                   connectNulls
+                  {...motion}
                 />
               )}
               {rival && (
@@ -415,6 +407,7 @@ export function TeamPerformance({
                   strokeWidth={1.8}
                   dot={{ r: 2, fill: c.neutral, strokeWidth: 0 }}
                   connectNulls
+                  {...motion}
                 />
               )}
             </LineChart>
@@ -461,7 +454,9 @@ function TeamSeasonTrend({
       }),
     [data, seasons, metric, team],
   );
+  const motion = useChartMotion();
   if (team === undefined) return null;
+  const trendAxis = gapAxis(rows.map((r) => r.gap));
   const name = data.constructors[team].name;
   const raced = rows.filter((r) => r.gap !== null) as {
     season: number;
@@ -498,16 +493,17 @@ function TeamSeasonTrend({
       <ResponsiveContainer width="100%" height="100%">
         <LineChart
           data={rows}
-          margin={{ top: 5, right: 16, bottom: 0, left: -8 }}
+          margin={{ top: 10, right: 16, bottom: 0, left: -8 }}
         >
           <CartesianGrid stroke={c.grid} vertical={false} />
           <XAxis dataKey="season" {...axis} minTickGap={24} />
           <YAxis
             {...axis}
             reversed
-            domain={[0, "auto"]}
-            tickCount={4}
-            tickFormatter={(v) => `${Number(v).toFixed(1)}%`}
+            domain={trendAxis.domain}
+            ticks={trendAxis.ticks}
+            interval={0}
+            tickFormatter={trendAxis.fmt}
           />
           <Tooltip
             contentStyle={c.tooltip}
@@ -523,6 +519,7 @@ function TeamSeasonTrend({
             stroke={c.accent}
             strokeWidth={2.2}
             connectNulls={false}
+            {...motion}
             dot={(p: {
               cx?: number;
               cy?: number;

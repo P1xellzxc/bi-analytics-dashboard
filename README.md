@@ -15,7 +15,7 @@ The metrics F1 performance analysts actually track, in two modes:
 | **Unique winners** | Competitiveness of an era — few winners means dominance |
 | **DNF rate** (mechanical vs incident) | The engineering story: ~40% attrition in the 1950s, single digits today |
 | **Wins from pole** | Share of Grand Prix wins started from grid P1: how much qualifying decides the race |
-| **Avg pit-lane time** | Operations benchmark (2011+), red-flag outliers excluded |
+| **Grands Prix, drivers and constructors** | The size of the filtered set; pit-lane time (2011+, red-flag outliers excluded) has its own chart beside the KPIs |
 | **Finishers per race** | Attrition in one number |
 
 **Entity view (driver or constructor selected)**
@@ -51,7 +51,7 @@ Season range, driver and constructor up front; behind **More filters**: session 
 
 Sprints add championship points but are not Grands Prix, so wins, podiums, poles, average finish, retirements and "races" count Grand Prix results only, while points include sprints (pick **Sprint only** under Session to study sprints on their own). Counting a sprint win as a win would credit Verstappen with 90 wins instead of 76.
 
-All filtering and aggregation happen client-side over a compact ~1.3 MB JSON payload, so every interaction is instant.
+All filtering and aggregation happen client-side over a compact ~1.7 MB JSON payload, so every interaction is instant.
 
 ## Design
 
@@ -77,14 +77,16 @@ npm run dev          # http://localhost:3000
 - `races.csv`, `drivers.csv`, `constructors.csv`, `circuits.csv`, `status.csv` — dimensions
 - `qualifying.csv` — qualifying classification (poles; from 1994)
 - `pit_stops.csv` — folded into per-entry stop count and average pit-lane time (from 2011; stops > 60 s excluded as red-flag outliers)
-- `lap_times.csv` (589k rows, 17 MB) — pre-aggregated at build time into laps-led per entry, so it never ships to the browser
+- `lap_times.csv` (643k rows, 19 MB) — pre-aggregated at build time into laps-led per entry, so it never ships to the browser
 - DNF statuses are classified into finished / mechanical / incident / disqualified / other
 
 - From 2025 the source gives only a generic "Retired" status, so those retirements are labelled **Retired, cause not published** and kept out of the mechanical/incident split
 
 ### Weekly refresh
 
-`scripts/fetch-jolpica.mjs` asks the [Jolpica-F1 API](https://github.com/jolpica/jolpica-f1) (the community successor to Ergast, same schema) for every round from 2025 onward that is not yet in `data/races.csv`, and appends results, sprints, qualifying, pit stops, lap times and standings to the CSVs in the same Kaggle format. New drivers, constructors and circuits are matched by their Ergast ref. It stays under the API's 500 requests/hour limit and caches responses in `.cache/` (git-ignored).
+`scripts/fetch-jolpica.mjs` asks the [Jolpica-F1 API](https://github.com/jolpica/jolpica-f1) (the community successor to Ergast, same schema) for every round from 2025 onward that is not yet in `data/races.csv`, and appends results, sprints, qualifying, pit stops, lap times, standings and per-team round points (`constructor_results.csv`) to the CSVs in the same Kaggle format, with practice, qualifying and sprint session times in `races.csv`. Rounds written by an older version of the script are repaired in place on the next run. New drivers, constructors and circuits are matched by their Ergast ref. It stays under the API's 500 requests/hour limit and caches responses in `.cache/` (git-ignored).
+
+`scripts/verify-jolpica.mjs` (`npm run verify:data`, also the workflow's last step) sums points and wins from `results.csv` and `sprint_results.csv` for every season from 2025 and compares them with Jolpica's driver and constructor standings after the last round held; any difference, such as a penalty applied after the round was fetched, fails the run.
 
 `.github/workflows/refresh-data.yml` runs it every Monday at 06:17 UTC (and on demand), checks the dataset still builds, and commits the CSVs only when something changed; Vercel rebuilds `public/data/f1.json` on deploy.
 

@@ -113,7 +113,7 @@ export function Dashboard() {
         ? data.constructors[filters.team].name
         : null;
   const entityMode = entityName !== null;
-  const updated = new Date(`${data.last.date}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  const updated = new Date(`${data.last.date}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).replace(/ /g, "\u00a0");
 
   const gap = kpis.avgTeammateGapMs;
   // From 2025 the source stops giving a cause, so name the split only where it is known.
@@ -135,14 +135,14 @@ export function Dashboard() {
         { label: "Different winners", value: kpis.uniqueWinners.toLocaleString(), sub: "Grand Prix winners; fewer means one team ruled", accent: true },
         { label: "Retirements", value: fmtPct(kpis.dnfPct), sub: dnfSub },
         { label: "Wins from pole", value: fmtPct(kpis.poleWinConversion), sub: "Share of Grand Prix wins started from P1" },
-        { label: "Drivers", value: kpis.drivers.toLocaleString(), sub: `For ${kpis.constructors.toLocaleString()} constructors` },
+        { label: "Drivers", value: kpis.drivers.toLocaleString(), sub: `For ${kpis.constructors.toLocaleString()}\u00a0constructors` },
         { label: "Finishers per race", value: fmtNum(kpis.avgFinishersPerRace), sub: "Cars classified" },
       ];
 
   return (
     <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 xl:px-8 pt-6 sm:pt-10 pb-8 flex flex-col gap-4 sm:gap-6">
       <header className="pb-2">
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <a href="https://gerymefernando.com/work" className="inline-flex items-center gap-2 min-h-11 text-sm text-ink-2 hover:text-ink">
             <svg viewBox="0 0 48 48" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
               <path d="M24 3.5 A20.5 20.5 0 1 1 8.6 10.4" />
@@ -153,12 +153,12 @@ export function Dashboard() {
           </a>
           <ThemeToggle />
         </div>
-        <h1 className="font-display font-normal [font-variation-settings:'opsz'_11] text-[2.75rem] sm:text-6xl leading-[1.02] tracking-[-0.02em] text-ink mt-4">
+        <h1 className="font-display font-normal [font-variation-settings:'opsz'_11] text-[2.75rem] sm:text-6xl leading-[1.02] tracking-[-0.02em] text-ink mt-4 hyphens-auto [overflow-wrap:anywhere]">
           <span className="font-mono text-[0.78em] tracking-[-0.04em] mr-[0.08em]">F1</span> Analytics
         </h1>
-        <p className="text-base text-ink-2 mt-3 max-w-[52ch] text-pretty">
+        <p className="text-lg leading-[1.4] text-ink-2 mt-3 max-w-[52ch] text-pretty">
           Every World Championship race from {seasons[0]} to {seasons[seasons.length - 1]}, updated after the {data.last.year}{" "}
-          {data.last.name.replace(" Grand Prix", " GP")} ({updated}).
+          {data.last.name.replace(" Grand Prix", "\u00a0GP")} ({updated}).
         </p>
       </header>
 
@@ -208,14 +208,14 @@ export function Dashboard() {
 
       <StandingsTable drivers={driverStandings} constructors={constructorStandings} />
 
-      <footer className="text-sm leading-relaxed text-ink-muted pt-4 max-w-[80ch] text-pretty">
+      <footer className="text-sm leading-relaxed text-ink-muted pt-4 max-w-[80ch] text-pretty [overflow-wrap:anywhere]">
         <p>
           Data: 1950–2024 from the{" "}
-          <a href="https://www.kaggle.com/datasets/rohanrao/formula-1-world-championship-1950-2020" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-ink">
+          <a href="https://www.kaggle.com/datasets/rohanrao/formula-1-world-championship-1950-2020" target="_blank" rel="noopener noreferrer" className="py-1 underline underline-offset-2 hover:text-ink">
             Formula 1 World Championship dataset
           </a>{" "}
           (Ergast); 2025 onward from the{" "}
-          <a href="https://github.com/jolpica/jolpica-f1" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-ink">
+          <a href="https://github.com/jolpica/jolpica-f1" target="_blank" rel="noopener noreferrer" className="py-1 underline underline-offset-2 hover:text-ink">
             Jolpica-F1 API
           </a>{" "}
           (CC BY-NC-SA 4.0), refreshed every Monday. Qualifying data starts in 1994 and pit stops in 2011; earlier poles use

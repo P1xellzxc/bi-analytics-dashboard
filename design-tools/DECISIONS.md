@@ -1,5 +1,5 @@
 # Design decisions — F1 Analytics
-Updated: 2026-12-17 (Asia/Manila); charts revised 2026-12-16
+Updated: 2026-12-18 (Asia/Manila): balance, alignment and spacing pass; charts revised 2026-12-16
 
 ## Brief
 Job: let someone explore 75 years of Formula 1 results, and show the BI work of the person who built it · User/moment: a recruiter arriving from the CV on a phone, or an F1 fan on a desktop · Top tasks: 1 read the headline numbers, 2 pick a driver, constructor or season range, 3 explore the charts · Must be obvious: what this is, who made it, how current the data is
@@ -10,11 +10,30 @@ Priority list: title and data-as-of line → season/driver/constructor filters �
 Product: an F1 results explorer by Geryme Fernando · Character: precise like a timing sheet, archival, calm · World: the printed race classification and the pit wall at dusk · Moments: the KPI timing strip and the main chart · Signature: the ring mark from gerymefernando.com and mono timing figures (Azeret Mono, tabular, slashed zero)
 
 ## System
+Type scale (phone): 12 labels and notes · 14 body and chart labels · 18 headlines (chart answers, tile titles, the data-as-of line) · 28 figures and section heads · 44 title. No subtitle under any heading: what a chart measures opens its "How to read this" note.
+
 Language: Bento (intentional: tile size follows the priority list) in matte glass, carrying the portfolio's type — signature: hairline-divided KPI tile, figures in mono, floating frosted tiles over a quiet dusk wash with faint contour rings · Palette: Sanzo Wada no. 140 dusk. Dark: base #0e1c24, surface #152a35, raised #1d3846, ink #f3efd6, ink-2 #b8c2b9, muted #93a5a6, accent #fa9442, teal #4fb8c8. Light: base #f6f4ea, surface #fffdf6, raised #efecdf, ink #1b3644, ink-2 #3e5664, muted #566c78, accent #a8500c, teal #00727f · Type: Bodoni Moda (title, opsz 11), Hanken Grotesk (text, 12/14/16), Azeret Mono (figures and the "F1" of the title) · Tokens: `app/globals.css`, chart colours in `components/theme.tsx`
+
+## Motion map
+One curve `--ease: cubic-bezier(0.22, 1, 0.36, 1)`; `--fast` 150 ms, `--base-ms` 220 ms (`app/globals.css`). Everything is off under reduced motion.
+
+| User does | What moves | From → to | ms |
+|---|---|---|---|
+| Presses a button or a "How to read this" row | The control | scale 1 → 0.97 → 1, colours ease | 150 |
+| Switches Drivers/Constructors or One lap/Race pace | Raised pill (clip-path on one layer) | old option → new option | 220 |
+| Opens or closes "How to read this" | Note height, chevron | 0 → auto, › rotates 90° | 220 |
+| Changes a filter, season or team | Lines, areas and bars redraw | old values → new values, ease-out | 400 |
+| Switches theme | Nothing replays | colours swap with transitions off | 0 |
+| Hovers a tile, scrolls | Nothing moves: tiles are content, not buttons | — | — |
 
 ## Decisions
 | Date | Class | Decision | Chosen | Rejected (why) | Evidence | Confidence |
 |---|---|---|---|---|---|---|
+| 2026-12-18 | D2 | Notes under headings | What a chart measures moves to the start of its "How to read this"; Title fight, Biggest climbs, Championship table and Team performance lose their subtitle paragraphs the same way | Subtitle line under each headline (owner default: none; it pushed every chart down a line) | render 390 before/after | high |
+| 2026-12-18 | D2 | Type scale | 12/14/18/28/44 on a phone; tile titles at 18 like the chart answers | 12/13/14/16/18/28/30/34/44 (audit Y-10: five pairs under 1.15×) | measured: shoot.py audit | high |
+| 2026-12-18 | D2 | Biggest climbs on a phone | Two columns: driver with team and race below; gain above grid → finish | Four columns (Gained cut off at 390, race wrapped to three lines) | render 320/390 | high |
+| 2026-12-18 | D2 | Segmented controls | One shared component, options as wide as their labels, sliding raised pill | Equal-width options (pushed the season picker to its own row at 390); instant swap | render 390; motion strip | medium |
+| 2026-12-18 | D2 | Axis ticks | Even steps: pit lane in whole seconds around the data, grid from P1 (no P0), gap axes from 0% in 0.1/0.25/0.5 steps | Recharts auto ticks (22s/25s/26s, P0, 0.6/1.1/1.6%) | render | high |
 | 2026-12-17 | D1 | Visual system | Portfolio's Wada dusk palette and type | Old Pantone green-on-black (no tie to the portfolio, read as a generic template) | measured: contrast.py, every text pair ≥4.5:1 (lowest muted 4.79 dark, 4.65 light) | high |
 | 2026-12-17 | D1 | Filters | 4 up front (seasons, driver, constructor), 6 behind "More filters" with an active count | All 10 visible (phone first screen was only filters) | render 390×844 before/after | high |
 | 2026-12-17 | D1 | Main chart | Era dominance in league view; share of points per season in entity view | Points by season (jumps 3× in 2010 from the scoring change, not performance) | data: scoring rule changes 2003, 2010 | high |
